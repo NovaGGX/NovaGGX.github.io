@@ -113,7 +113,7 @@ function startApp() {
     (function syncDefaults() {
         const defaults = {
             'tabProtectionState': 'true',
-            'overlayToggleState': 'true',
+            'overlayToggleState': 'false',
             'aboutBlankPopupState': 'true',
             'redirectToggleState': 'false'
         };
