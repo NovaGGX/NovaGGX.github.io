@@ -1,4 +1,4 @@
-const e = React.createElement;
+    const e = React.createElement;
 const { useState, useEffect, useRef } = React;
 
 const PRESETS = [
@@ -201,7 +201,6 @@ const App = () => {
     const [gradientEnabled, setGradientEnabled] = useState(() => localStorage.getItem('gradientEnabled') !== 'false');
     const [modalState, setModalState] = useState({ isActive: false, message: '' });
     const [time, setTime] = useState('');
-    const [onlineCount, setOnlineCount] = useState('Loading...');
     const [quote, setQuote] = useState('Loading quote...');
     const [isQuoteFading, setIsQuoteFading] = useState(false);
     const [footerVisible, setFooterVisible] = useState(() => localStorage.getItem('footerVisible') === 'true');
@@ -219,6 +218,8 @@ const App = () => {
     const [cloakMode, setCloakMode] = useState('');
     const [iframeState, setIframeState] = useState({ active: false, src: '' });
     const [showMiniSettings, setShowMiniSettings] = useState(false);
+    const [navHidden, setNavHidden] = useState(() => localStorage.getItem('navHidden') === 'true');
+    const [navPeek, setNavPeek] = useState(false);
     const miniDrawerOpenRef = useRef(false);
     const canvasRef = useRef(null);
     const mousePos = useRef({ x: 0, y: 0 });
@@ -374,7 +375,6 @@ const App = () => {
     useEffect(() => { localStorage.setItem('pattern', pattern); const menu = document.getElementById('main-menu'); if (menu) { const isCssPattern = ['lines', 'dots', 'stars', 'stripes'].includes(pattern); if (isCssPattern) { menu.style.transition = 'none'; if (pattern == "stars") { menu.style.backgroundSize = '150px 150px'; } else { menu.style.backgroundSize = '30px 30px'; } requestAnimationFrame(() => { requestAnimationFrame(() => { menu.style.transition = 'background-size 0.6s cubic-bezier(0.2, 0.8, 0.2, 1)'; menu.style.backgroundSize = ''; }); }); } else { menu.style.backgroundSize = ''; menu.style.transition = 'none'; } } }, [pattern]);
     useEffect(() => { localStorage.setItem('footerVisible', footerVisible.toString()); }, [footerVisible]);
     useEffect(() => { if (activeTab === 'chatbots') { const key = 'chatbot_advisory_shown'; if (!localStorage.getItem(key)) { showModal("If you are using AI and it isnt getting recent resources, use either chatgpt or compound for web search.<br><br>Please always wait patiently when loading chatbot."); localStorage.setItem(key, 'true'); } } }, [activeTab]);
-    useEffect(() => { const fetchKeysAndInit = async () => { if (!window.PubNub) return; try { const [pubRes, subRes] = await Promise.all([fetch('txt/pub.txt'), fetch('txt/sub.txt')]); let pubKey = (await pubRes.text()).trim(); let subKey = (await subRes.text()).trim(); pubKey = 'pub-c-' + pubKey; subKey = 'sub-c-' + subKey; const pubnub = new PubNub({ publishKey: pubKey, subscribeKey: subKey, uuid: "user-" + Math.random() }); pubnub.addListener({ status: (s) => { if (s.error || s.category === "PNAccessDeniedCategory") { setOnlineCount('Counter Offline'); } }, presence: (p) => { if (p.occupancy) setOnlineCount(p.occupancy); else updateCount(); } }); pubnub.subscribe({ channels: ['counter'], withPresence: true }); const updateCount = () => { pubnub.hereNow({ channels: ['counter'], includeState: true }, (status, response) => { if (status.error) { setOnlineCount('Counter Offline'); return; } if (response && response.channels && response.channels.counter) { setOnlineCount(response.channels.counter.occupancy); } }); }; updateCount(); const interval = setInterval(updateCount, 10000); return () => clearInterval(interval); } catch (e) { console.error("PubNub Init Failed", e); setOnlineCount('Counter Offline'); } }; setTimeout(fetchKeysAndInit, 1000); }, []);
 
     const handleToggle = (key, currentState, setter) => {
         const newState = !currentState;
@@ -385,7 +385,7 @@ const App = () => {
     const toggleTheme = () => setTheme(prev => prev === 'light' ? 'dark' : 'light');
     const openGame = (url, isSurfing = false) => { setGameLoading(true); setIframeState({ active: true, src: url, isSurfing }); setActiveTab('game-view'); };
     const openIframe = (url) => { setGameLoading(true); setIframeState({ active: true, src: url, isSurfing: false }); setActiveTab('game-view'); };
-    const exitGame = () => { setIframeState({ active: false, src: '' }); setActiveTab('home'); setShowMiniSettings(false); miniDrawerOpenRef.current = false; };
+    const exitGame = () => { setNavPeek(false); setIframeState({ active: false, src: '' }); setActiveTab('home'); setShowMiniSettings(false); miniDrawerOpenRef.current = false; };
 
     useEffect(() => { if (!lagReducerEnabled) return; let lastTime = Date.now(); let lagAccumulator = 0; const handleVisibilityChange = () => { if (document.visibilityState === 'visible') { lastTime = Date.now(); lagAccumulator = 0; } }; document.addEventListener('visibilitychange', handleVisibilityChange); const intervalId = setInterval(() => { const now = Date.now(); const elapsed = now - lastTime; lastTime = now; if (gameLoading) { lagAccumulator = 0; return; } if (document.visibilityState === 'visible') { if (elapsed > 7500) { if (iframeState.active) { exitGame(); showModal("⚠️ <strong>Freeze Detected!</strong><br><br>The game was exited because the browser froze for > 7.5 seconds."); } else { showModal("⚠️ <strong>Browser Freeze!</strong><br>Closing tab to prevent crash..."); setTimeout(() => window.close(), 500); window.manualExitIntent = false; } lagAccumulator = 0; return; } if (elapsed > 750) { lagAccumulator += elapsed; if (lagAccumulator > 2500) { if (iframeState.active) { exitGame(); showModal("⚠️ <strong>High Latency Trigger!</strong><br><br>Game exited to prevent a total browser crash."); lagAccumulator = 0; } else { showModal("⚠️ <strong>Critical Lag!</strong><br>Browser unresponsive. Closing tab..."); setTimeout(() => window.close(), 500); lagAccumulator = 0; } } } else { lagAccumulator = Math.max(0, lagAccumulator - 500); } } else { lagAccumulator = 0; } }, 500); return () => { clearInterval(intervalId); document.removeEventListener('visibilitychange', handleVisibilityChange); }; }, [lagReducerEnabled, iframeState.active, gameLoading]);
 
@@ -436,7 +436,7 @@ const App = () => {
         } else { setCloakMode(''); const preset = PRESETS.find(p => p.name === val); if (preset) { const { title, favicon, link } = preset; document.title = title; updateFavicon(favicon); localStorage.setItem('customPageTitle', title); localStorage.setItem('customFaviconURL', favicon); localStorage.setItem('LINKTAB_KEY', link); } }
     };
 
-    const openNewWindow = () => { if (!iframeState.active || !iframeState.src) return showModal("No game loaded!"); const win = window.open('about:blank', '_blank'); if (!win) return showModal("Popups are blocked! Please allow popups for this site."); const title = document.title; const favicon = localStorage.getItem('customFaviconURL') || document.querySelector("link[rel*='icon']")?.href; win.document.write(`<html><script src="global.js"><\/script><head><title>${title}</title>${favicon ? `<link rel="icon" href="${favicon}">` : ''}<style>body{margin:0;overflow:hidden;}iframe{width:100vw;height:100vh;border:none;}</style></head><body><iframe src="${iframeState.src}" sandbox='allow-scripts allow-top-navigation allow-forms allow-same-origin allow-pointer-lock allow-modals allow-orientation-lock allow-presentation'></iframe></body></html>`); win.document.close(); };
+    const openNewWindow = () => { if (!iframeState.active || !iframeState.src) return showModal("No game loaded!"); const win = window.open('about:blank', '_blank'); if (!win) return showModal("Popups are blocked! Please allow popups for this site."); const title = document.title; const favicon = localStorage.getItem('customFaviconURL') || document.querySelector("link[rel*='icon']")?.href; win.document.write(`<html><script src="global.js"></script><head><title>${title}</title>${favicon ? `<link rel="icon" href="${favicon}">` : ''}<style>body{margin:0;overflow:hidden;background:#0a0b1a;}iframe{width:100vw;height:100vh;border:none;}</style></head><body><iframe src="${iframeState.src}" sandbox='allow-scripts allow-top-navigation allow-forms allow-same-origin allow-pointer-lock allow-modals allow-orientation-lock allow-presentation'></iframe></body></html>`); win.document.close(); };
 
     useEffect(() => { let interval; if (autoSaveEnabled) { interval = setInterval(() => { handleExportData(true); }, 25000); } return () => clearInterval(interval); }, [autoSaveEnabled]);
 
@@ -451,12 +451,22 @@ const App = () => {
     const renderSwitch = (id, isOn, onClick, onIcon, offIcon) =>
         e('div', { id: id, className: `switch-container ${isOn ? 'switch-on' : ''}`, onClick: onClick },
             e('div', { className: 'switch-thumb' },
-                e('i', { className: isOn ? (onIcon || 'fas fa-check') : (offIcon || 'fas fa-times'), style: { fontSize: '1rem', color: isOn ? '#ffffff' : '#888' } })
+                e('i', { className: isOn ? (onIcon || 'fas fa-check') : (offIcon || 'fas fa-times'), style: { fontSize: '0.8rem', color: isOn ? '#ffffff' : '#888' } })
             )
         );
 
     const openMiniSettings = () => { setShowMiniSettings(true); miniDrawerOpenRef.current = true; };
     const closeMiniSettings = () => { setShowMiniSettings(false); miniDrawerOpenRef.current = false; };
+    const toggleNavBar = () => {
+        const next = !navHidden;
+        setNavHidden(next);
+        setNavPeek(false);
+        localStorage.setItem('navHidden', next.toString());
+        if (next && !localStorage.getItem('hideBarModalShown')) {
+            localStorage.setItem('hideBarModalShown', 'true');
+            showModal("<strong>Bar hidden!</strong><br><br>Move your cursor to the <b>left edge</b> of the screen to bring the bar back (top edge on mobile).<br><br>Click <b>Pin Bar</b> to keep it visible again.");
+        }
+    };
 
     const renderSettingsItems = (isMini = false) => {
         const prefix = isMini ? 'mini-' : '';
@@ -557,8 +567,8 @@ const App = () => {
                     )
                 ),
                 saveFileName && e('div', { style: { width: '100%', textAlign: 'center', fontSize: '0.9em', color: 'var(--primary-color)', fontWeight: 'bold', padding: '5px', background: 'rgba(139,92,246,0.1)', borderRadius: '8px', border: '1px solid var(--primary-color)' } }, e('i', { className: 'fas fa-link', style: { marginRight: '8px' } }), `Linked: ${saveFileName}`),
-                saveFileName && e('button', { className: 'settings-btn', style: { width: '100%', display: 'flex', justifyContent: 'center', gap: '10px', background: 'var(--primary-color)', color: 'white', marginBottom: '5px' }, onClick: () => handleExportData({ forceLink: true }) }, e('i', { className: 'fas fa-save' }), `Quick Save to ${saveFileName}`),
-                e('button', { className: 'settings-btn', style: { width: '100%', display: 'flex', justifyContent: 'center', gap: '10px', background: 'var(--secondary-bg)', color: 'var(--text-color)', border: '1px solid var(--line-color)' }, onClick: handleSelectAutoSaveFile }, e('i', { className: 'fas fa-file-signature' }), 'Select Save File'),
+                saveFileName && e('button', { className: 'settings-btn', style: { width: '100%', display: 'flex', justifyContent: 'center', gap: '10px', marginBottom: '5px' }, onClick: () => handleExportData({ forceLink: true }) }, e('i', { className: 'fas fa-save' }), `Quick Save to ${saveFileName}`),
+                e('button', { className: 'settings-btn', style: { width: '100%', display: 'flex', justifyContent: 'center', gap: '10px', background: 'var(--secondary-bg)', color: 'var(--text-color)', border: '1px solid var(--card-border)' }, onClick: handleSelectAutoSaveFile }, e('i', { className: 'fas fa-file-signature' }), 'Select Save File'),
                 e('button', { className: 'settings-btn', style: { width: '100%', display: 'flex', justifyContent: 'center', gap: '10px' }, onClick: () => handleExportData(false) }, e('i', { className: 'fas fa-file-export' }), 'Export Full Backup'),
                 e('label', { className: 'settings-btn', style: { width: '100%', display: 'flex', justifyContent: 'center', gap: '10px', margin: 0, cursor: 'pointer' } },
                     e('i', { className: 'fas fa-file-import' }), 'Import Save Data',
@@ -572,8 +582,7 @@ const App = () => {
         e('div', { className: 'dashboard-container' },
             e('div', { className: 'hero-section' },
                 e('h2', null, 'Welcome to NovaGG'),
-                e('div', { id: 'quote-display', className: isQuoteFading ? 'fade-out' : '' }, `"${quote}"`),
-                e('div', { style: { marginTop: '15px', fontWeight: '600', color: 'var(--primary-color)' } }, `Active Users: ${onlineCount === 0 ? 1 : onlineCount}`)
+                e('div', { id: 'quote-display', className: isQuoteFading ? 'fade-out' : '' }, `"${quote}"`)
             ),
             e('div', { className: 'card-grid' },
                 e(DashboardCard, { icon: 'fas fa-gamepad', title: 'Games', desc: 'Play 2000+ unblocked games', onClick: () => setActiveTab('embed'), animate: cardsAnimated }),
@@ -589,7 +598,7 @@ const App = () => {
         e(PageHeader, { title: 'Games Hub', onBack: () => setActiveTab('home') }),
         e('div', { className: 'settings-group-title', style: { width: '90%', maxWidth: '800px', marginTop: '20px' } }, 'Nova Official'),
         e('div', { className: 'menu-buttons', style: { marginTop: '10px' } },
-            e('button', { onClick: () => openGame('pages/twilight'), style: { backgroundColor: 'var(--primary-color)', color: 'white' } }, e('i', { className: 'fas fa-gamepad' }), 'Twilight Games'),
+            e('button', { onClick: () => openGame('pages/twilight'), style: { backgroundColor: 'var(--primary-color)', color: 'white' } }, e('i', { className: 'fas fa-gamepad', style: { color: 'white' } }), 'Twilight Games'),
             e('button', { onClick: () => openGame('pages/gamesearch') }, e('i', { className: 'fas fa-gamepad' }), 'Nova Hub')
         ),
         e('div', { className: 'settings-group-title', style: { width: '90%', maxWidth: '800px', marginTop: '40px' } }, 'Third Party Pages'),
@@ -619,7 +628,7 @@ const App = () => {
         e(PageHeader, { title: 'AI Chatbots', onBack: () => setActiveTab('home') }),
         e('div', { className: 'settings-group-title', style: { width: '90%', maxWidth: '800px', marginTop: '20px' } }, 'AI Tools'),
         e('div', { className: 'menu-buttons', style: { marginTop: '10px' } },
-            e('button', { onClick: () => openIframe('pages/chatbot'), style: { backgroundColor: 'var(--primary-color)', color: 'white' } }, e('i', { className: 'fas fa-robot' }), 'Chatbot'),
+            e('button', { onClick: () => openIframe('pages/chatbot'), style: { backgroundColor: 'var(--primary-color)', color: 'white' } }, e('i', { className: 'fas fa-robot', style: { color: 'white' } }), 'Chatbot'),
             e('button', { onClick: () => openIframe('pages/detector') }, e('i', { className: 'fas fa-search' }), 'Anti-Plagiarism')
         )
     );
@@ -629,11 +638,11 @@ const App = () => {
         e('div', { className: 'settings-container' }, renderSettingsItems(false))
     );
 
-    // ============================================================
-    // IFRAME OVERLAY – THE ONLY PART CHANGED PER YOUR REQUEST
-    // ============================================================
+    const clockText = (time && time.split(' | ')[1]) || time;
     const IframeOverlay = e('div', { id: 'iframe-container', style: { display: iframeState.active ? 'flex' : 'none' } },
-        e('nav', { id: 'iframe-nav' },
+        navHidden && e('div', { id: 'nav-edge', onMouseEnter: () => setNavPeek(true), onTouchStart: () => setNavPeek(true) }),
+        e('nav', { id: 'iframe-nav', className: `${navHidden ? 'nav-hidden' : ''} ${navHidden && navPeek ? 'nav-peek' : ''}`, onMouseLeave: () => { if (navHidden) setNavPeek(false); } },
+            e('div', { id: 'nav-time' }, e('i', { className: 'far fa-clock' }), e('span', null, clockText)),
             e('button', { onClick: exitGame }, e('i', { className: 'fas fa-home' }), e('span', null, ' Home')),
 
             // Reload button ONLY when not Surf Web
@@ -643,16 +652,14 @@ const App = () => {
             !iframeState.isSurfing && e('button', { onClick: openNewWindow }, e('i', { className: 'fas fa-external-link-alt' }), e('span', null, ' Popout')),
 
             e('button', { onClick: () => document.getElementById('my-iframe').requestFullscreen() }, e('i', { className: 'fas fa-expand' }), e('span', null, ' Fullscreen')),
-            e('button', { id: 'footer-toggle', onClick: () => { const newFooterState = !footerVisible; setFooterVisible(newFooterState); } },
-                e('i', { className: footerVisible ? 'fas fa-chevron-down' : 'fas fa-chevron-up' }),
-                e('span', null, footerVisible ? ' Hide Footer' : ' Show Footer')
-            ),
+            e('button', { className: 'nav-bottom', onClick: openMiniSettings }, e('i', { className: 'fas fa-cog' }), e('span', null, ' Settings')),
+            e('button', { id: 'hide-bar-btn', onClick: toggleNavBar }, e('i', { className: navHidden ? 'fas fa-thumbtack' : 'fas fa-eye-slash' }), e('span', null, navHidden ? ' Pin Bar' : ' Hide Bar')),
             e('div', { className: `iframe-loading-bar ${gameLoading ? 'active' : ''}` })
         ),
         e('iframe', { id: 'my-iframe', src: iframeState.src, allowFullScreen: true, onLoad: () => setGameLoading(false), sandbox: 'allow-scripts allow-top-navigation allow-forms allow-same-origin allow-pointer-lock allow-modals allow-orientation-lock allow-presentation' })
     );
 
-    const shouldShowFooter = activeTab !== 'settings' && (activeTab !== 'game-view' || footerVisible);
+    const shouldShowFooter = activeTab !== 'settings' && activeTab !== 'game-view';
 
     const MiniSettingsDrawer = e(React.Fragment, null,
         e('div', { className: `mini-drawer-backdrop ${showMiniSettings ? 'active' : ''}`, onClick: closeMiniSettings }),
@@ -682,7 +689,7 @@ const App = () => {
         MiniSettingsDrawer,
         e(Modal, { message: modalState.message, isActive: modalState.isActive, onClose: closeModal }),
         e(PerformanceMonitor, { visible: statsEnabled }),
-        e('div', { style: { position: 'fixed', top: '20px', right: '20px', background: 'var(--card-glass)', backdropFilter: 'blur(10px)', padding: '10px 20px', borderRadius: '20px', display: isSaving ? 'flex' : 'none', alignItems: 'center', gap: '10px', zIndex: 5000, boxShadow: '0 4px 15px rgba(0,0,0,0.2)', border: '1px solid var(--primary-color)', color: 'var(--text-color)', animation: 'fadeUp 0.3s ease-out', pointerEvents: 'none' } },
+        e('div', { style: { position: 'fixed', top: '20px', right: '20px', background: 'var(--card-glass)', backdropFilter: 'blur(10px)', padding: '10px 20px', borderRadius: '14px', display: isSaving ? 'flex' : 'none', alignItems: 'center', gap: '10px', zIndex: 5000, boxShadow: '0 4px 15px rgba(0,0,0,0.2)', border: '1px solid var(--primary-color)', color: 'var(--text-color)', animation: 'fadeUp 0.3s ease-out', pointerEvents: 'none' } },
             e('i', { className: 'fas fa-save', style: { color: 'var(--primary-color)' } }),
             e('span', { style: { fontSize: '0.9em', fontWeight: 'bold' } }, 'Auto-Saving...')
         ),
