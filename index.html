@@ -1,11 +1,23 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
-      <script id="cloning-script" src="js/cloner.js"></script>
+    <script>
+        // Set theme before first paint (default: dark) so nothing flashes
+        (function () {
+            try {
+                var t = localStorage.getItem('theme') || 'dark';
+                document.documentElement.setAttribute('data-theme', t);
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            }
+        })();
+    </script>
+    <script id="cloning-script" src="js/cloner.js"></script>
     <script src="js/settings.js"></script>
     <script src="js/fixing.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark light">
     <title>NovaGG | Free Games!</title>
 <link rel="shortcut icon" href="favicon.ico" />
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
@@ -44,49 +56,29 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
     <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
-    <script src="https://cdn.pubnub.com/sdk/javascript/pubnub.7.1.2.min.js"></script>
-
 <link rel="stylesheet" href="css/main.css">
 </head>
 <body>
   <noscript>
   <style>
-    /* 1. Reset standard styles to ensure full coverage */
-    body {
-      margin: 0;
-      padding: 0;
-      overflow: hidden; /* Prevents scrolling the underlying content */
-    }
-
-    /* 2. Style the link to be a full-screen block */
+    body { margin: 0; padding: 0; overflow: hidden; }
     .noscript-link {
       position: fixed;
-      top: 0;
-      left: 0;
-      width: 100vw;
-      height: 100vh;
-      z-index: 2147483647; /* Maximum Z-Index to ensure it's on top */
-      background-color: var(--bg-color); /* Background color (White) */
-      text-decoration: none; /* Remove underline */
-      color: #333; /* Text color */
+      top: 0; left: 0;
+      width: 100vw; height: 100vh;
+      z-index: 2147483647;
+      background-color: var(--bg-color);
+      text-decoration: none;
       display: flex;
       justify-content: center;
       align-items: center;
       cursor: pointer;
       text-align: center;
-      color: var( --primary-color);
+      color: var(--primary-color);
       font-family: sans-serif;
     }
-
-    /* 3. Hover effect to indicate it is clickable */
-    .noscript-link:hover {
-      background-color: #f8f8f8;
-    }
-
-    .content-box {
-      max-width: 600px;
-      padding: 20px;
-    }
+    .noscript-link:hover { background-color: var(--secondary-bg); }
+    .content-box { max-width: 600px; padding: 20px; }
   </style>
 
   <a href="https://www.enable-javascript.com/" class="noscript-link" target="_blank" rel="noopener noreferrer">
@@ -110,6 +102,5 @@
     <div class="moving-circle circle-2"></div>
     <div class="moving-circle circle-3"></div>
     <div id="root"></div>
-<script src="js/main.js" defer></script>
-</body>
+<script src="js/main.js"></script></body>
 </html>
