@@ -192,6 +192,37 @@ const PageHeader = ({ title, onBack, children }) => {
     );
 };
 
+const OnlineCounter = () => {
+    const boxRef = useRef(null);
+
+    useEffect(() => {
+        const box = boxRef.current;
+        if (!box) return;
+
+        const removeFeedPulseBranding = () => {
+            const promoLink = box.querySelector('a[href*="feed-pulse.com/online-now-widget"]');
+            if (promoLink) promoLink.remove();
+            const ignoreBtn = box.querySelector('a[data-ltf-ignore]');
+            if (ignoreBtn && ignoreBtn.parentElement) ignoreBtn.parentElement.remove();
+        };
+
+        const observer = new MutationObserver(removeFeedPulseBranding);
+        observer.observe(box, { childList: true, subtree: true });
+
+        const script = document.createElement('script');
+        script.async = true;
+        script.src = 'https://feed-pulse.com/api/embed/online-visitors.js?site_id=db5dbced-52fe-4f33-a683-90219ef072a8&theme=obsidian&sz=pill';
+        box.appendChild(script);
+
+        return () => {
+            observer.disconnect();
+            box.innerHTML = '';
+        };
+    }, []);
+
+    return e('div', { ref: boxRef, style: { display: 'flex', justifyContent: 'center', marginTop: '12px' } });
+};
+
 const App = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [cardsAnimated, setCardsAnimated] = useState(false);
@@ -582,7 +613,8 @@ const App = () => {
         e('div', { className: 'dashboard-container' },
             e('div', { className: 'hero-section' },
                 e('h2', null, 'Welcome to NovaGG'),
-                e('div', { id: 'quote-display', className: isQuoteFading ? 'fade-out' : '' }, `"${quote}"`)
+                e('div', { id: 'quote-display', className: isQuoteFading ? 'fade-out' : '' }, `"${quote}"`),
+                e(OnlineCounter)
             ),
             e('div', { className: 'card-grid' },
                 e(DashboardCard, { icon: 'fas fa-gamepad', title: 'Games', desc: 'Play 2000+ unblocked games', onClick: () => setActiveTab('embed'), animate: cardsAnimated }),
