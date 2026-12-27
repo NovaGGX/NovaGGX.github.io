@@ -211,6 +211,25 @@
     }
     .model-badge-vision { background: var(--primary-color); }
     .model-badge-reasoning { background: var(--star-color); color: #2a1e00; }
+    .model-badge-groq { background: #f55036; color: #ffffff; }
+    .model-badge-openrouter { background: #6467f2; color: #ffffff; }
+    .model-search-wrapper {
+        margin-top: 20px; width: 100%; max-width: 480px;
+    }
+    .model-search-input {
+        width: 100%; padding: 12px 18px; border: none;
+        border-radius: var(--border-radius); font-size: 0.95em;
+        font-family: inherit; background-color: var(--bg-color);
+        box-shadow: var(--shadow-inset-light); color: var(--text-color);
+        outline: none;
+    }
+    .model-search-input:focus { border-bottom: 2px solid var(--active-color); }
+    .model-dropdown-search {
+        padding: 6px 10px; border: none; border-radius: 8px;
+        background-color: var(--bg-color); box-shadow: var(--shadow-inset-light);
+        color: var(--text-color); font-size: 0.85rem; outline: none;
+        width: 150px;
+    }
     .model-load-error {
         grid-column: 1 / -1; display: flex; flex-direction: column;
         align-items: center; gap: 10px; padding: 20px;
@@ -304,11 +323,58 @@
         display: flex; align-items: center; gap: 10px;
         font-size: 0.9rem; color: var(--text-secondary); flex-wrap: wrap;
     }
-    #model-select-dropdown {
-        padding: 6px 10px; border: none; border-radius: 8px;
+    .custom-model-select { position: relative; min-width: 240px; max-width: 360px; }
+    .custom-model-trigger {
+        width: 100%; padding: 6px 12px; border: none; border-radius: 8px;
         background-color: var(--bg-color); box-shadow: var(--shadow-inset-light);
-        color: var(--text-color); appearance: none; outline: none;
+        color: var(--text-color); font-size: 0.88rem; font-family: inherit;
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        text-align: left;
     }
+    .custom-model-trigger:disabled { opacity: 0.55; cursor: not-allowed; }
+    .custom-model-trigger-label {
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1;
+    }
+    .custom-model-menu {
+        position: absolute; bottom: calc(100% + 6px); left: 0; width: 340px; max-width: 90vw;
+        background-color: var(--secondary-bg); border: 1px solid var(--line-color);
+        border-radius: 14px; box-shadow: var(--card-shadow); padding: 8px;
+        display: none; flex-direction: column; gap: 6px; z-index: 1200;
+    }
+    .custom-model-menu.open { display: flex; }
+    .custom-model-search-row { display: flex; gap: 6px; align-items: center; }
+    .custom-model-search-input {
+        flex: 1; padding: 7px 10px; border: none; border-radius: 8px;
+        background-color: var(--bg-color); box-shadow: var(--shadow-inset-light);
+        color: var(--text-color); font-size: 0.85rem; outline: none;
+    }
+    .custom-model-filter-pills { display: flex; gap: 4px; flex-wrap: wrap; }
+    .model-filter-pill {
+        border: none; border-radius: 6px; padding: 3px 8px; font-size: 0.72rem;
+        font-weight: 600; background-color: var(--bg-color); color: var(--text-secondary);
+        box-shadow: var(--shadow-light-bottom), var(--shadow-light-top);
+    }
+    .model-filter-pill.active {
+        background-color: var(--active-color); color: #ffffff;
+        box-shadow: var(--shadow-inset-light);
+    }
+    .custom-model-options {
+        max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px;
+    }
+    .custom-model-option {
+        display: flex; align-items: center; justify-content: space-between; gap: 6px;
+        padding: 7px 10px; border: none; border-radius: 8px; background: transparent;
+        color: var(--text-color); font-size: 0.84rem; text-align: left; width: 100%;
+    }
+    .custom-model-option:hover { background-color: var(--bg-color); color: var(--active-color); }
+    .custom-model-option.selected {
+        background-color: var(--bg-color); box-shadow: var(--shadow-inset-light);
+        color: var(--active-color); font-weight: 600;
+    }
+    .custom-model-option-name {
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1;
+    }
+    .custom-model-option-badges { display: flex; gap: 3px; flex-shrink: 0; }
     #model-select-dropdown:focus-visible, button:focus-visible,
     input:focus-visible, select:focus-visible, textarea:focus-visible {
         outline: 2px solid var(--active-color); outline-offset: 2px;
@@ -692,15 +758,19 @@
         <div class="sidebar">
             <div class="sidebar-header">
                 <h2><span class="sidebar-header-mark">✦</span>Starlighter AI</h2>
-                <div class="sidebar-header-tagline">Multi-model chat, powered by Groq</div>
+                <div class="sidebar-header-tagline">Multi-model chat, powered by Groq & OpenRouter</div>
             </div>
             <button id="new-chat-button" class="new-chat-button">+ New Chat</button>
             <div id="chat-list" class="chat-list"></div>
             <div class="sidebar-footer">
                 <p>Model: <span id="displayed-model">Loading...</span></p>
                 <p>Status: <span id="api-status">Loading API Key...</span></p>
-                <label for="key-select-dropdown" style="display:block; margin-top:8px;">API Key:</label>
+                <label for="key-select-dropdown" style="display:block; margin-top:8px;">Groq Key:</label>
                 <select id="key-select-dropdown" onchange="selectApiKey(this.value)" disabled>
+                    <option value="">Loading...</option>
+                </select>
+                <label for="or-key-select-dropdown" style="display:block; margin-top:8px;">OpenRouter Key:</label>
+                <select id="or-key-select-dropdown" onchange="selectOpenRouterApiKey(this.value)" disabled style="padding: 4px 8px; border: none; border-radius: 6px; background-color: var(--bg-color); box-shadow: var(--shadow-inset-light); color: var(--text-color); appearance: none; outline: none; margin-top: 4px; width: 100%;">
                     <option value="">Loading...</option>
                 </select>
             </div>
@@ -710,6 +780,9 @@
             <div id="start-page" class="start-page">
                 <h1>Welcome!</h1>
                 <p>Select a model to start a conversation.</p>
+                <div class="model-search-wrapper">
+                    <input type="text" id="start-model-search" class="model-search-input" placeholder="Search Groq & OpenRouter models..." autocomplete="off">
+                </div>
                 <div id="model-selector-container" class="model-selector-container"></div>
             </div>
 
@@ -718,12 +791,30 @@
 
                 <div class="input-area">
                     <div id="chat-locked-banner" class="chat-locked-banner" style="display:none;">
-                        This chat hit Groq's size limit too many times. <strong>Start a new chat</strong> to keep going.
+                        This chat hit the provider's size limit too many times. <strong>Start a new chat</strong> to keep going.
                     </div>
 
                     <div class="model-select-bar">
-                        <label for="model-select-dropdown">Current Model:</label>
-                        <select id="model-select-dropdown" onchange="selectModel(this.value)" disabled></select>
+                        <label for="custom-model-trigger">Current Model:</label>
+                        <div class="custom-model-select" id="custom-model-select">
+                            <button type="button" id="custom-model-trigger" class="custom-model-trigger" disabled>
+                                <span id="custom-model-trigger-label" class="custom-model-trigger-label">Loading...</span>
+                                <span>▾</span>
+                            </button>
+                            <div id="custom-model-menu" class="custom-model-menu">
+                                <div class="custom-model-search-row">
+                                    <input type="text" id="dropdown-model-search" class="custom-model-search-input" placeholder="Search name, provider, capability..." autocomplete="off">
+                                </div>
+                                <div class="custom-model-filter-pills" id="dropdown-filter-pills">
+                                    <button type="button" class="model-filter-pill active" data-filter="all">All</button>
+                                    <button type="button" class="model-filter-pill" data-filter="groq">Groq</button>
+                                    <button type="button" class="model-filter-pill" data-filter="openrouter">OpenRouter</button>
+                                    <button type="button" class="model-filter-pill" data-filter="vision">Vision</button>
+                                    <button type="button" class="model-filter-pill" data-filter="reasoning">Reasoning</button>
+                                </div>
+                                <div id="custom-model-options" class="custom-model-options"></div>
+                            </div>
+                        </div>
 
                         <div id="reasoning-toggle-container" class="reasoning-panel" style="display:none;">
                             <span class="reasoning-panel-label">Reasoning</span>
@@ -761,9 +852,11 @@
 
     <script>
         const API_KEY_URL = "../txt/token.txt";
+        const OPENROUTER_KEY_URL = "../txt/token2.txt";
         const LOCAL_STORAGE_KEY = "starlighter_chats"; 
         const MODEL_KEY_STORAGE = "starlighter_model_key"; 
         const KEY_INDEX_STORAGE = "starlighter_key_index";
+        const OR_KEY_INDEX_STORAGE = "starlighter_or_key_index";
         const REASONING_EFFORT_STORAGE = "starlighter_reasoning_effort";
         const REASONING_EFFORT_BY_MODEL_STORAGE = "starlighter_reasoning_effort_by_model";
         const REASONING_ALLOWED_CACHE_STORAGE = "starlighter_reasoning_allowed_cache";
@@ -842,11 +935,13 @@
             );
         }
 
-        const REASONING_MODEL_HINTS = ['gpt-oss', 'qwen3', 'deepseek', 'minimax'];
-        const EXCLUDED_MODEL_HINTS = ['whisper', 'tts', 'orpheus', 'prompt-guard', 'embed'];
+        const REASONING_MODEL_HINTS = ['gpt-oss', 'qwen3', 'deepseek', 'minimax', 'o1', 'o3', 'o4', 'r1', 'thinking', 'reasoner'];
+        const EXCLUDED_MODEL_HINTS = ['whisper', 'tts', 'orpheus', 'prompt-guard', 'embed', 'moderation', 'dall-e', 'flux', 'stable-diffusion', 'imagen'];
         const MIN_CONTEXT_WINDOW = 4096;
         const GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
         const GROQ_MODELS_ENDPOINT = "https://api.groq.com/openai/v1/models";
+        const OPENROUTER_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
+        const OPENROUTER_MODELS_ENDPOINT = "https://openrouter.ai/api/v1/models";
         const REQUEST_TIMEOUT_MS = 90000;
 
         // --- VISION PROBE CONFIG ---
@@ -877,7 +972,11 @@
             return REASONING_MODEL_HINTS.some(hint => lower.includes(hint));
         }
 
-        function buildModelsFromList(modelObjects) {
+        function getActiveProviderKey(provider) {
+            return provider === 'openrouter' ? OPENROUTER_API_KEY : GROQ_API_KEY;
+        }
+
+        function buildModelsFromList(modelObjects, provider = 'groq') {
             const models = {};
             modelObjects.forEach(m => {
                 const id = m && m.id;
@@ -888,26 +987,75 @@
                 if (typeof ctxWindow === 'number' && ctxWindow > 0 && ctxWindow < MIN_CONTEXT_WINDOW) return;
                 if (m.active === false) return;
 
-                const key = slugify(id);
+                if (provider === 'openrouter') {
+                    const outputMods = m.architecture && Array.isArray(m.architecture.output_modalities) ? m.architecture.output_modalities : null;
+                    if (outputMods && !outputMods.includes('text')) return;
+                    const pricing = m.pricing || {};
+                    const isFree = id.endsWith(':free') || (Number(pricing.prompt) === 0 && Number(pricing.completion) === 0 && Number(pricing.request || 0) === 0 && Number(pricing.image || 0) === 0);
+                    if (!isFree) return;
+                    if (id === 'openrouter/free' || id === 'openrouter/auto') return;
+                }
+
+                const inputMods = m.architecture && Array.isArray(m.architecture.input_modalities) ? m.architecture.input_modalities : null;
+                const supportedParams = Array.isArray(m.supported_parameters) ? m.supported_parameters : null;
+                const modalityStr = (m.architecture && typeof m.architecture.modality === 'string') ? m.architecture.modality.toLowerCase() : '';
+                const hasVision = inputMods
+                    ? inputMods.includes('image')
+                    : (modalityStr.includes('image') || modalityStr.includes('multimodal'));
+                const hasReasoning = supportedParams
+                    ? (supportedParams.includes('reasoning') || supportedParams.includes('include_reasoning'))
+                    : isReasoningModelId(id);
+                const hasKnownVisionMeta = Boolean(inputMods || modalityStr);
+
+                if (hasKnownVisionMeta) VISION_SUPPORT_CACHE[`${provider}:${id}`] = hasVision;
+
+                const key = `${provider}-${slugify(id)}`;
                 models[key] = {
-                    name: friendlyModelName(id),
+                    name: (provider === 'openrouter' && m.name) ? m.name : friendlyModelName(id),
                     id: id,
-                    multimodal: false,
-                    reasoning: isReasoningModelId(id)
+                    provider: provider,
+                    multimodal: hasVision,
+                    reasoning: hasReasoning,
+                    _knownMetadata: hasKnownVisionMeta
                 };
             });
-            return Object.keys(models).length > 0 ? models : null;
+            return models;
         }
 
         async function fetchAvailableModels() {
-            const response = await fetch(GROQ_MODELS_ENDPOINT, {
-                headers: { 'Authorization': `Bearer ${GROQ_API_KEY}` }
-            });
-            if (!response.ok) throw new Error(`Model list request failed (HTTP ${response.status})`);
-            const data = await response.json();
-            const built = buildModelsFromList(data.data || []);
-            if (!built) throw new Error('No chat-capable models were returned for this key.');
-            return built;
+            const merged = {};
+            const errors = [];
+
+            if (GROQ_API_KEY) {
+                try {
+                    const res = await fetch(GROQ_MODELS_ENDPOINT, {
+                        headers: { 'Authorization': `Bearer ${GROQ_API_KEY}` }
+                    });
+                    if (!res.ok) throw new Error(`Groq HTTP ${res.status}`);
+                    const data = await res.json();
+                    Object.assign(merged, buildModelsFromList(data.data || [], 'groq'));
+                } catch (e) {
+                    errors.push(e.message);
+                }
+            }
+
+            if (OPENROUTER_API_KEY) {
+                try {
+                    const res = await fetch(OPENROUTER_MODELS_ENDPOINT, {
+                        headers: { 'Authorization': `Bearer ${OPENROUTER_API_KEY}` }
+                    });
+                    if (!res.ok) throw new Error(`OpenRouter HTTP ${res.status}`);
+                    const data = await res.json();
+                    Object.assign(merged, buildModelsFromList(data.data || [], 'openrouter'));
+                } catch (e) {
+                    errors.push(e.message);
+                }
+            }
+
+            if (Object.keys(merged).length === 0) {
+                throw new Error(errors.length ? errors.join(' | ') : 'No chat-capable models were returned.');
+            }
+            return merged;
         }
 
         async function loadModelsOrShowRetry() {
@@ -927,7 +1075,7 @@
             const wrap = document.createElement('div');
             wrap.className = 'model-load-error';
             wrap.innerHTML = `
-                <p class="model-load-error-title">Couldn't load models from Groq</p>
+                <p class="model-load-error-title">Couldn't load models from Groq or OpenRouter</p>
                 <p class="model-load-error-detail"></p>
             `;
             wrap.querySelector('.model-load-error-detail').textContent = message || 'Unknown error.';
@@ -953,8 +1101,9 @@
                         currentChatId = 'chat-0';
                     }
                     selectModel(initialModelKey, false);
-                    modelSelectDropdown.disabled = false;
+                    setModelDropdownDisabled(false);
                     keySelectDropdown.disabled = API_KEYS.length <= 1;
+                    if (orKeySelectDropdown) orKeySelectDropdown.disabled = OPENROUTER_KEYS.length <= 1;
                     sendButton.disabled = false;
                     userInput.disabled = false;
                     document.querySelectorAll('.model-button').forEach(btn => btn.style.pointerEvents = 'auto');
@@ -1019,19 +1168,27 @@
         // buffer, counts down second-by-second via onStatus (so the loading screen
         // can display it and the ETA can recompute), and retries — up to 3
         // attempts total per model.
-        async function probeModelVision(modelId, attemptsRemaining = 3, onStatus = null) {
+        async function probeModelVision(model, attemptsRemaining = 3, onStatus = null) {
+            const provider = model.provider || 'groq';
+            const endpoint = provider === 'openrouter' ? OPENROUTER_ENDPOINT : GROQ_ENDPOINT;
+            const apiKey = getActiveProviderKey(provider);
+            const headers = {
+                'Authorization': `Bearer ${apiKey}`,
+                'Content-Type': 'application/json'
+            };
+            if (provider === 'openrouter') {
+                headers['HTTP-Referer'] = window.location.origin || 'https://starlighter.ai';
+                headers['X-Title'] = 'Starlighter AI';
+            }
             const controller = new AbortController();
             const timeoutId = setTimeout(() => controller.abort(), VISION_PROBE_TIMEOUT_MS);
             let response;
             try {
-                response = await fetch(GROQ_ENDPOINT, {
+                response = await fetch(endpoint, {
                     method: 'POST',
-                    headers: {
-                        'Authorization': `Bearer ${GROQ_API_KEY}`,
-                        'Content-Type': 'application/json'
-                    },
+                    headers: headers,
                     body: JSON.stringify({
-                        model: modelId,
+                        model: model.id,
                         messages: [{
                             role: 'user',
                             content: [
@@ -1086,7 +1243,7 @@
                         await new Promise(r => setTimeout(r, 1000));
                     }
 
-                    return probeModelVision(modelId, attemptsRemaining - 1, onStatus);
+                    return probeModelVision(model, attemptsRemaining - 1, onStatus);
                 }
                 return 'unknown';
             }
@@ -1107,10 +1264,15 @@
         }
 
         async function probeAllModels() {
-            VISION_SUPPORT_CACHE = {};
-
-            const modelsToProbe = Object.values(MODELS);
+            const modelsToProbe = Object.values(MODELS).filter(m => !m._knownMetadata);
             const total = modelsToProbe.length;
+
+            if (total === 0) {
+                setLoadingProgress(100);
+                setLoadingStatus('All models verified.');
+                setLoadingEta('');
+                return;
+            }
 
             if (total === 0) {
                 setLoadingProgress(100);
@@ -1144,7 +1306,7 @@
             for (const model of modelsToProbe) {
                 setLoadingModelName(`Checking: ${model.name}`);
 
-                const result = await probeModelVision(model.id, 15, ({ state, secondsLeft, attemptsLeft, inBuffer }) => {
+                const result = await probeModelVision(model, 15, ({ state, secondsLeft, attemptsLeft, inBuffer }) => {
                     if (state === 'waiting') {
                         setLoadingModelName(`Waiting on rate limit: ${model.name}`);
                         if (inBuffer) {
@@ -1157,11 +1319,12 @@
                 });
                 completed++;
 
+                const cacheKey = `${model.provider || 'groq'}:${model.id}`;
                 if (result === true) {
-                    VISION_SUPPORT_CACHE[model.id] = true;
+                    VISION_SUPPORT_CACHE[cacheKey] = true;
                     model.multimodal = true;
                 } else {
-                    VISION_SUPPORT_CACHE[model.id] = false;
+                    VISION_SUPPORT_CACHE[cacheKey] = false;
                     model.multimodal = false;
                 }
 
@@ -1199,12 +1362,23 @@
             });
         }
 
-        async function performGroqChatRequest(requestBody, signal) {
+        async function performGroqChatRequest(requestBody, signal, provider = 'groq') {
+            const endpoint = provider === 'openrouter' ? OPENROUTER_ENDPOINT : GROQ_ENDPOINT;
+            const apiKey = getActiveProviderKey(provider);
+            const headers = {
+                'Authorization': `Bearer ${apiKey}`,
+                'Content-Type': 'application/json'
+            };
+            if (provider === 'openrouter') {
+                headers['HTTP-Referer'] = window.location.origin || 'https://starlighter.ai';
+                headers['X-Title'] = 'Starlighter AI';
+            }
+
             let attempt = 0;
             while (true) {
-                const response = await fetch(GROQ_ENDPOINT, {
+                const response = await fetch(endpoint, {
                     method: 'POST',
-                    headers: { 'Authorization': `Bearer ${GROQ_API_KEY}`, 'Content-Type': 'application/json' },
+                    headers: headers,
                     body: JSON.stringify(requestBody),
                     signal
                 });
@@ -1215,16 +1389,21 @@
                 let errorData = null;
                 try {
                     errorData = await response.json();
-                    if (errorData?.error?.message) errMessage = errorData.error.message;
+                    if (errorData?.error?.metadata?.raw) {
+                        errMessage = `${errorData.error.message || errMessage} (${errorData.error.metadata.raw})`;
+                    } else if (errorData?.error?.message) {
+                        errMessage = errorData.error.message;
+                    }
                 } catch (e) {}
 
-                if (attempt === 0 && requestBody.reasoning_effort && response.status === 400 && /reasoning_effort/i.test(errMessage)) {
+                if (attempt === 0 && (requestBody.reasoning || requestBody.reasoning_effort) && response.status === 400 && /reasoning/i.test(errMessage)) {
                     const allowed = parseAllowedValuesFromError(errMessage);
-                    if (allowed) {
+                    if (allowed && requestBody.reasoning && requestBody.reasoning.effort) {
                         REASONING_ALLOWED_CACHE[requestBody.model] = allowed;
                         saveReasoningAllowedCache();
-                        requestBody.reasoning_effort = mapEffortToAllowed(requestBody.reasoning_effort, allowed);
+                        requestBody.reasoning.effort = mapEffortToAllowed(requestBody.reasoning.effort, allowed);
                     } else {
+                        delete requestBody.reasoning;
                         delete requestBody.reasoning_effort;
                     }
                     attempt++;
@@ -1268,9 +1447,13 @@
             return { "role": "system", "content": content.replace('[MODEL_NAME]', modelName) };
         }
 
-        let GROQ_API_KEY = null; 
+        let GROQ_API_KEY = null;
+        let OPENROUTER_API_KEY = null;
         let API_KEYS = [];
-        let CURRENT_MODEL = { name: "Loading...", id: "", multimodal: false };
+        let OPENROUTER_KEYS = [];
+        let MODEL_SEARCH_QUERY = '';
+        let MODEL_FILTER_TAG = 'all';
+        let CURRENT_MODEL = { name: "Loading...", id: "", provider: "groq", multimodal: false };
         let REASONING_EFFORT = "medium";
 
         let allChatHistories = {};
@@ -1284,7 +1467,11 @@
         const startPage = document.getElementById('start-page');
         const mainChatContainer = document.getElementById('main-chat-container');
         const modelSelectorContainer = document.getElementById('model-selector-container'); 
-        const modelSelectDropdown = document.getElementById('model-select-dropdown'); 
+        const customModelSelect = document.getElementById('custom-model-select');
+        const customModelTrigger = document.getElementById('custom-model-trigger');
+        const customModelTriggerLabel = document.getElementById('custom-model-trigger-label');
+        const customModelMenu = document.getElementById('custom-model-menu');
+        const customModelOptions = document.getElementById('custom-model-options'); 
         const apiStatus = document.getElementById('api-status');
         const chatBox = document.getElementById('chat-box');
         const userInput = document.getElementById('user-input');
@@ -1304,6 +1491,7 @@
         const chatLockedBanner = document.getElementById('chat-locked-banner');
         const clearFileButton = document.getElementById('clear-file-button');
         const keySelectDropdown = document.getElementById('key-select-dropdown');
+        const orKeySelectDropdown = document.getElementById('or-key-select-dropdown');
         const reasoningToggleContainer = document.getElementById('reasoning-toggle-container');
         const showReasoningCheckbox = document.getElementById('show-reasoning-checkbox');
         const confirmModal = document.getElementById('custom-confirm-modal');
@@ -1575,15 +1763,99 @@
             });
         }
 
-        function populateModelSelector() {
+        function setModelDropdownDisabled(disabled) {
+            if (customModelTrigger) customModelTrigger.disabled = disabled;
+            const dropdownModelSearch = document.getElementById('dropdown-model-search');
+            if (dropdownModelSearch) dropdownModelSearch.disabled = disabled;
+            if (disabled && customModelMenu) customModelMenu.classList.remove('open');
+        }
+
+        function matchesModelFilters(m, q, tag) {
+            if (tag === 'groq' && (m.provider || 'groq') !== 'groq') return false;
+            if (tag === 'openrouter' && m.provider !== 'openrouter') return false;
+            if (tag === 'vision' && !m.multimodal) return false;
+            if (tag === 'reasoning' && !m.reasoning) return false;
+            if (!q) return true;
+            const terms = q.split(/\s+/).filter(Boolean);
+            const haystack = [
+                m.name,
+                m.id,
+                m.provider || 'groq',
+                m.multimodal ? 'vision image multimodal' : '',
+                m.reasoning ? 'reasoning thinking' : ''
+            ].join(' ').toLowerCase();
+            return terms.every(t => haystack.includes(t));
+        }
+
+        function populateModelSelector(filterText = MODEL_SEARCH_QUERY) {
+            const q = (filterText || '').trim().toLowerCase();
             modelSelectorContainer.innerHTML = '';
-            modelSelectDropdown.innerHTML = '';
-            Object.keys(MODELS).forEach(key => {
+            if (customModelOptions) customModelOptions.innerHTML = '';
+
+            const matchingKeys = Object.keys(MODELS).filter(key => matchesModelFilters(MODELS[key], q, MODEL_FILTER_TAG));
+
+            if (matchingKeys.length === 0) {
+                const emptyMsg = document.createElement('div');
+                emptyMsg.className = 'model-load-error';
+                emptyMsg.innerHTML = '<p class="model-load-error-detail">No models match your search.</p>';
+                modelSelectorContainer.appendChild(emptyMsg);
+                if (customModelOptions) {
+                    const emptyOpt = document.createElement('div');
+                    emptyOpt.style.padding = '10px';
+                    emptyOpt.style.fontSize = '0.82rem';
+                    emptyOpt.style.color = 'var(--text-secondary)';
+                    emptyOpt.textContent = 'No matching models';
+                    customModelOptions.appendChild(emptyOpt);
+                }
+                return;
+            }
+
+            const currentKey = Object.keys(MODELS).find(k => MODELS[k] === CURRENT_MODEL);
+
+            matchingKeys.forEach(key => {
                 const model = MODELS[key];
-                const option = document.createElement('option');
-                option.value = key;
-                option.textContent = model.name + (model.multimodal ? ' (Vision)' : '') + (model.reasoning ? ' (Reasoning)' : '');
-                modelSelectDropdown.appendChild(option);
+                const providerLabel = model.provider === 'openrouter' ? 'OpenRouter' : 'Groq';
+
+                if (customModelOptions) {
+                    const optBtn = document.createElement('button');
+                    optBtn.type = 'button';
+                    optBtn.className = 'custom-model-option' + (key === currentKey ? ' selected' : '');
+                    optBtn.dataset.modelKey = key;
+
+                    const optName = document.createElement('span');
+                    optName.className = 'custom-model-option-name';
+                    optName.textContent = model.name;
+                    optName.title = `${model.name} (${model.id})`;
+                    optBtn.appendChild(optName);
+
+                    const optBadges = document.createElement('span');
+                    optBadges.className = 'custom-model-option-badges';
+
+                    const pBadge = document.createElement('span');
+                    pBadge.className = `model-badge model-badge-${model.provider || 'groq'}`;
+                    pBadge.textContent = providerLabel;
+                    optBadges.appendChild(pBadge);
+
+                    if (model.multimodal === true) {
+                        const vb = document.createElement('span');
+                        vb.className = 'model-badge model-badge-vision';
+                        vb.textContent = 'Vision';
+                        optBadges.appendChild(vb);
+                    }
+                    if (model.reasoning) {
+                        const rb = document.createElement('span');
+                        rb.className = 'model-badge model-badge-reasoning';
+                        rb.textContent = 'Reasoning';
+                        optBadges.appendChild(rb);
+                    }
+
+                    optBtn.appendChild(optBadges);
+                    optBtn.onclick = () => {
+                        selectModel(key, false);
+                        if (customModelMenu) customModelMenu.classList.remove('open');
+                    };
+                    customModelOptions.appendChild(optBtn);
+                }
 
                 const button = document.createElement('button');
                 button.className = 'model-button';
@@ -1594,33 +1866,41 @@
                 nameSpan.textContent = model.name;
                 button.appendChild(nameSpan);
 
-                if (model.multimodal === true || model.reasoning) {
-                    const badgeRow = document.createElement('span');
-                    badgeRow.className = 'model-button-badges';
-                    if (model.multimodal === true) {
-                        const b = document.createElement('span');
-                        b.className = 'model-badge model-badge-vision';
-                        b.textContent = 'Vision';
-                        badgeRow.appendChild(b);
-                    }
-                    if (model.reasoning) {
-                        const b = document.createElement('span');
-                        b.className = 'model-badge model-badge-reasoning';
-                        b.textContent = 'Reasoning';
-                        badgeRow.appendChild(b);
-                    }
-                    button.appendChild(badgeRow);
-                }
+                const badgeRow = document.createElement('span');
+                badgeRow.className = 'model-button-badges';
 
-                button.onclick = (e) => selectModel(key, true, button); 
+                const pBadge = document.createElement('span');
+                pBadge.className = `model-badge model-badge-${model.provider || 'groq'}`;
+                pBadge.textContent = providerLabel;
+                badgeRow.appendChild(pBadge);
+
+                if (model.multimodal === true) {
+                    const b = document.createElement('span');
+                    b.className = 'model-badge model-badge-vision';
+                    b.textContent = 'Vision';
+                    badgeRow.appendChild(b);
+                }
+                if (model.reasoning) {
+                    const b = document.createElement('span');
+                    b.className = 'model-badge model-badge-reasoning';
+                    b.textContent = 'Reasoning';
+                    badgeRow.appendChild(b);
+                }
+                button.appendChild(badgeRow);
+
+                button.onclick = (e) => selectModel(key, true, button);
                 modelSelectorContainer.appendChild(button);
             });
+
+            if (currentKey && matchingKeys.includes(currentKey)) {
+                document.querySelector(`.model-button[data-model-key="${currentKey}"]`)?.classList.add('selected');
+            }
         }
 
         function toggleModelSelectorLock() {
             const history = allChatHistories[currentChatId] ? allChatHistories[currentChatId].history : [];
             const shouldBeLocked = history && history.length > 1; 
-            modelSelectDropdown.disabled = shouldBeLocked;
+            setModelDropdownDisabled(shouldBeLocked);
         }
 
         function isCurrentChatLocked() {
@@ -1639,7 +1919,7 @@
                         ai: `The assistant locked this chat. <strong>Start a new chat</strong> to keep going.`,
                         abuse: `This chat was locked after repeated abusive messages. <strong>Start a new chat</strong> to keep going.`,
                         user: `You locked this chat. <strong>Start a new chat</strong> to keep going.`,
-                        too_large: `This chat hit Groq's size limit too many times. <strong>Start a new chat</strong> to keep going.`
+                        too_large: `This chat hit the provider's size limit too many times. <strong>Start a new chat</strong> to keep going.`
                     };
                     chatLockedBanner.innerHTML = messages[chatObj.lockReason] || messages.too_large;
                 }
@@ -1690,7 +1970,15 @@
             localStorage.setItem(MODEL_KEY_STORAGE, modelKey); 
 
             modelDisplay.textContent = CURRENT_MODEL.name;
-            modelSelectDropdown.value = modelKey;
+            if (customModelTriggerLabel) {
+                const providerLabel = CURRENT_MODEL.provider === 'openrouter' ? 'OpenRouter' : 'Groq';
+                customModelTriggerLabel.textContent = `[${providerLabel}] ${CURRENT_MODEL.name}`;
+            }
+            if (customModelOptions) {
+                customModelOptions.querySelectorAll('.custom-model-option').forEach(el => {
+                    el.classList.toggle('selected', el.dataset.modelKey === modelKey);
+                });
+            }
             if (CURRENT_MODEL.reasoning) {
                 REASONING_EFFORT = REASONING_EFFORT_BY_MODEL[CURRENT_MODEL.id] || getDefaultReasoningEffort(CURRENT_MODEL);
                 updateEffortButtonsUI();
@@ -1885,7 +2173,6 @@
 
             if (!modelKeyToLoad || !MODELS[modelKeyToLoad]) modelKeyToLoad = Object.keys(MODELS)[0];
 
-            modelSelectDropdown.value = modelKeyToLoad; 
             const modelObject = MODELS[modelKeyToLoad] || MODELS[Object.keys(MODELS)[0]];
             modelDisplay.textContent = modelObject.name;
             selectModel(modelKeyToLoad, false); 
@@ -2285,35 +2572,61 @@
             return msgDiv; 
         }
 
-        function decodeKeyLine(line) {
-            const trimmed = line.trim();
+        function decodeKeyLine(line, prefix = 'gsk_') {
+            const trimmed = line.trim().replace(/^['"]+|['"]+$/g, '');
             if (!trimmed) return null;
+            if (trimmed.startsWith('gsk_') || trimmed.startsWith('sk-or-')) return trimmed;
             try {
-                return `gsk_${atob(trimmed)}`;
+                const normalized = trimmed.replace(/-/g, '+').replace(/_/g, '/');
+                const padded = normalized + '='.repeat((4 - normalized.length % 4) % 4);
+                const decoded = atob(padded).trim();
+                if (!decoded) return null;
+                if (decoded.startsWith('gsk_') || decoded.startsWith('sk-or-')) return decoded;
+                return `${prefix}${decoded}`;
             } catch (e) {
-                return null;
+                return `${prefix}${trimmed}`;
             }
         }
 
         function populateKeySelector() {
             keySelectDropdown.innerHTML = '';
-            API_KEYS.forEach((key, idx) => {
-                const option = document.createElement('option');
-                option.value = idx;
-                option.textContent = `Key ${idx + 1}`;
-                keySelectDropdown.appendChild(option);
-            });
-            keySelectDropdown.disabled = API_KEYS.length <= 1;
+            if (API_KEYS.length === 0) {
+                const opt = document.createElement('option');
+                opt.value = '';
+                opt.textContent = 'None';
+                keySelectDropdown.appendChild(opt);
+                keySelectDropdown.disabled = true;
+            } else {
+                API_KEYS.forEach((key, idx) => {
+                    const option = document.createElement('option');
+                    option.value = idx;
+                    option.textContent = `Key ${idx + 1}`;
+                    keySelectDropdown.appendChild(option);
+                });
+                keySelectDropdown.disabled = API_KEYS.length <= 1;
+            }
+
+            if (orKeySelectDropdown) {
+                orKeySelectDropdown.innerHTML = '';
+                if (OPENROUTER_KEYS.length === 0) {
+                    const opt = document.createElement('option');
+                    opt.value = '';
+                    opt.textContent = 'None';
+                    orKeySelectDropdown.appendChild(opt);
+                    orKeySelectDropdown.disabled = true;
+                } else {
+                    OPENROUTER_KEYS.forEach((key, idx) => {
+                        const option = document.createElement('option');
+                        option.value = idx;
+                        option.textContent = `Key ${idx + 1}`;
+                        orKeySelectDropdown.appendChild(option);
+                    });
+                    orKeySelectDropdown.disabled = OPENROUTER_KEYS.length <= 1;
+                }
+            }
         }
 
-        async function selectApiKey(indexStr, skipReload = false) {
-            const index = parseInt(indexStr, 10);
-            if (isNaN(index) || !API_KEYS[index]) return;
-            GROQ_API_KEY = API_KEYS[index];
-            keySelectDropdown.value = index;
-            localStorage.setItem(KEY_INDEX_STORAGE, String(index));
-            if (skipReload) return;
-
+        async function refreshMergedModels() {
             apiStatus.textContent = 'Refreshing model list...';
             showLoadingScreen('Refreshing model list…');
             const previousModelId = CURRENT_MODEL.id;
@@ -2325,10 +2638,31 @@
             }
             await probeAllModels();
             populateModelSelector();
+            document.querySelectorAll('.model-button').forEach(btn => btn.style.pointerEvents = 'auto');
             const matchingKey = Object.keys(MODELS).find(k => MODELS[k].id === previousModelId);
             selectModel(matchingKey || Object.keys(MODELS)[0], false);
-            apiStatus.textContent = 'API Key loaded.';
+            apiStatus.textContent = 'API Keys loaded.';
             hideLoadingScreen();
+        }
+
+        async function selectApiKey(indexStr, skipReload = false) {
+            const index = parseInt(indexStr, 10);
+            if (isNaN(index) || !API_KEYS[index]) return;
+            GROQ_API_KEY = API_KEYS[index];
+            keySelectDropdown.value = index;
+            localStorage.setItem(KEY_INDEX_STORAGE, String(index));
+            if (skipReload) return;
+            await refreshMergedModels();
+        }
+
+        async function selectOpenRouterApiKey(indexStr, skipReload = false) {
+            const index = parseInt(indexStr, 10);
+            if (isNaN(index) || !OPENROUTER_KEYS[index]) return;
+            OPENROUTER_API_KEY = OPENROUTER_KEYS[index];
+            if (orKeySelectDropdown) orKeySelectDropdown.value = index;
+            localStorage.setItem(OR_KEY_INDEX_STORAGE, String(index));
+            if (skipReload) return;
+            await refreshMergedModels();
         }
 
         async function loadApiKey() {
@@ -2336,21 +2670,40 @@
 
             renderSidebar();
             showStartPage();
-            showLoadingScreen('Connecting to Groq…');
+            showLoadingScreen('Connecting to Groq & OpenRouter…');
             apiStatus.textContent = 'Fetching API Key(s)...';
             try {
-                const response = await fetch(API_KEY_URL);
-                if (!response.ok) throw new Error(`HTTP Status: ${response.status}`);
-                const rawText = (await response.text());
-                const lines = rawText.split(/\r?\n/);
-                API_KEYS = lines.map(decodeKeyLine).filter(Boolean);
+                const [groqRes, orRes] = await Promise.all([
+                    fetch(API_KEY_URL).catch(() => null),
+                    fetch(OPENROUTER_KEY_URL).catch(() => null)
+                ]);
 
-                if (API_KEYS.length === 0) throw new Error("No valid keys found in token file.");
+                if (groqRes && groqRes.ok) {
+                    const rawText = await groqRes.text();
+                    API_KEYS = rawText.split(/\r?\n/).map(l => decodeKeyLine(l, 'gsk_')).filter(Boolean);
+                }
+                if (orRes && orRes.ok) {
+                    const rawOrText = await orRes.text();
+                    OPENROUTER_KEYS = rawOrText.split(/\r?\n/).map(l => decodeKeyLine(l, 'sk-or-')).filter(Boolean);
+                }
+
+                if (API_KEYS.length === 0 && OPENROUTER_KEYS.length === 0) {
+                    throw new Error("No valid keys found in token.txt or openrouter.txt.");
+                }
 
                 populateKeySelector();
-                let storedIndex = parseInt(localStorage.getItem(KEY_INDEX_STORAGE), 10);
-                if (isNaN(storedIndex) || !API_KEYS[storedIndex]) storedIndex = 0;
-                await selectApiKey(storedIndex, true);
+
+                if (API_KEYS.length > 0) {
+                    let storedIndex = parseInt(localStorage.getItem(KEY_INDEX_STORAGE), 10);
+                    if (isNaN(storedIndex) || !API_KEYS[storedIndex]) storedIndex = 0;
+                    await selectApiKey(storedIndex, true);
+                }
+
+                if (OPENROUTER_KEYS.length > 0) {
+                    let storedOrIndex = parseInt(localStorage.getItem(OR_KEY_INDEX_STORAGE), 10);
+                    if (isNaN(storedOrIndex) || !OPENROUTER_KEYS[storedOrIndex]) storedOrIndex = 0;
+                    await selectOpenRouterApiKey(storedOrIndex, true);
+                }
 
                 apiStatus.textContent = 'Loading models...';
                 setLoadingStatus('Loading model list…');
@@ -2358,6 +2711,7 @@
                 if (!modelsOk) {
                     apiStatus.innerHTML = `<span style="color:var(--danger-color); font-weight:bold;">Couldn't load models.</span>`;
                     keySelectDropdown.disabled = API_KEYS.length <= 1;
+                    if (orKeySelectDropdown) orKeySelectDropdown.disabled = OPENROUTER_KEYS.length <= 1;
                     renderSidebar();
                     toggleModelSelectorLock();
                     hideLoadingScreen();
@@ -2376,9 +2730,10 @@
                     currentChatId = 'chat-0';
                 }
 
-                apiStatus.textContent = 'API Key loaded.';
-                modelSelectDropdown.disabled = false;
+                apiStatus.textContent = 'API Keys loaded.';
+                setModelDropdownDisabled(false);
                 keySelectDropdown.disabled = API_KEYS.length <= 1;
+                if (orKeySelectDropdown) orKeySelectDropdown.disabled = OPENROUTER_KEYS.length <= 1;
                 sendButton.disabled = false;
                 userInput.disabled = false;
                 document.querySelectorAll('.model-button').forEach(btn => btn.style.pointerEvents = 'auto');
@@ -2405,7 +2760,8 @@
 
         async function sendMessage() {
             const userText = userInput.value.trim();
-            if ((!userText && !selectedFile) || !GROQ_API_KEY) return;
+            const activeKey = getActiveProviderKey(CURRENT_MODEL.provider || 'groq');
+            if ((!userText && !selectedFile) || !activeKey) return;
             if (isCurrentChatLocked()) return;
             
             const currentChatObject = allChatHistories[currentChatId];
@@ -2418,7 +2774,7 @@
             sendButton.classList.add('stop-mode');
 
             userInput.disabled = true;
-            modelSelectDropdown.disabled = true;
+            setModelDropdownDisabled(true);
             fileUploadButton.disabled = true;
             mathButton.disabled = true; 
 
@@ -2435,9 +2791,9 @@
                         clearSelectedFile();
                         return;
                     }
-                    const base64Url = selectedFile.base64;
+                    const base64Url = selectedFile.base64 || await encodeFileToBase64(fileToDisplay);
                     finalUserMessageContent = [];
-                    if (userText) finalUserMessageContent.push({ "type": "text", "text": userText });
+                    finalUserMessageContent.push({ "type": "text", "text": userText || "Describe this image." });
                     finalUserMessageContent.push({ "type": "image_url", "image_url": { "url": base64Url } });
                 } else {
                     finalUserMessageContent = userText;
@@ -2447,7 +2803,7 @@
                 addMessage('user', displayContent);
 
                 if (fileToDisplay) {
-                    const localBase64 = selectedFile.base64;
+                    const localBase64 = finalUserMessageContent.find(p => p.type === 'image_url').image_url.url;
                     const imgPreview = document.createElement('img');
                     imgPreview.src = localBase64;
                     imgPreview.style.maxWidth = '200px';
@@ -2501,40 +2857,68 @@
                 }, REQUEST_TIMEOUT_MS);
 
                 try {
+                    const isOpenRouter = CURRENT_MODEL.provider === 'openrouter';
                     const requestBody = {
                         model: CURRENT_MODEL.id,
                         messages: buildOutgoingMessages(currentHistory),
-                        stream: true
+                        stream: !(isOpenRouter && fileToDisplay)
                     };
                     if (CURRENT_MODEL.reasoning) {
                         const cachedAllowed = REASONING_ALLOWED_CACHE[CURRENT_MODEL.id];
-                        requestBody.reasoning_effort = cachedAllowed ? mapEffortToAllowed(REASONING_EFFORT, cachedAllowed) : REASONING_EFFORT;
-                        requestBody.reasoning_format = wantsReasoning ? 'parsed' : 'hidden';
+                        const effort = cachedAllowed ? mapEffortToAllowed(REASONING_EFFORT, cachedAllowed) : REASONING_EFFORT;
+                        if (CURRENT_MODEL.provider === 'openrouter') {
+                            requestBody.reasoning = {
+                                effort: effort,
+                                exclude: !wantsReasoning
+                            };
+                        } else {
+                            requestBody.reasoning_effort = effort;
+                            requestBody.reasoning_format = wantsReasoning ? 'parsed' : 'hidden';
+                        }
                     }
                     if (fileToDisplay) {
                         requestBody.temperature = VISION_TEMPERATURE;
                     }
 
-                    const response = await performGroqChatRequest(requestBody, abortController.signal);
+                    const response = await performGroqChatRequest(requestBody, abortController.signal, CURRENT_MODEL.provider || 'groq');
                     clearTimeout(timeoutId);
 
-                    const reader = response.body.getReader();
-                    const decoder = new TextDecoder("utf-8");
+                    if (!requestBody.stream) {
+                        const json = await response.json();
+                        const msg = json.choices?.[0]?.message || {};
+                        if (Array.isArray(msg.content)) {
+                            fullAiResponse = msg.content.filter(p => p.type === 'text').map(p => p.text).join('');
+                        } else {
+                            fullAiResponse = msg.content || '';
+                        }
+                        if (msg.reasoning) fullReasoning = msg.reasoning;
+                    } else {
+                        const reader = response.body.getReader();
+                        const decoder = new TextDecoder("utf-8");
+                        let sseBuffer = "";
 
-                    while (true) {
-                        const { done, value } = await reader.read();
-                        if (done) break;
-                        const chunk = decoder.decode(value);
-                        const lines = chunk.split("\n");
-                        for (const line of lines) {
-                            if (line.startsWith("data: ") && line !== "data: [DONE]") {
-                                try {
-                                    const json = JSON.parse(line.substring(6));
-                                    const delta = json.choices[0]?.delta || {};
-                                    const content = delta.content || "";
-                                    fullAiResponse += content;
-                                    if (delta.reasoning) fullReasoning += delta.reasoning;
-                                } catch (e) {}
+                        while (true) {
+                            const { done, value } = await reader.read();
+                            if (done) break;
+                            sseBuffer += decoder.decode(value, { stream: true });
+                            const lines = sseBuffer.split("\n");
+                            sseBuffer = lines.pop() || "";
+                            for (const rawLine of lines) {
+                                const line = rawLine.trim();
+                                if (line.startsWith("data: ") && line !== "data: [DONE]") {
+                                    try {
+                                        const json = JSON.parse(line.substring(6));
+                                        if (json.error) {
+                                            throw new Error(json.error.metadata?.raw || json.error.message || 'Provider stream error');
+                                        }
+                                        const delta = json.choices?.[0]?.delta || {};
+                                        const content = delta.content || "";
+                                        fullAiResponse += content;
+                                        if (delta.reasoning) fullReasoning += delta.reasoning;
+                                    } catch (e) {
+                                        if (e.message && !e.message.includes('JSON')) throw e;
+                                    }
+                                }
                             }
                         }
                     }
@@ -2589,8 +2973,9 @@
                     currentHistory.push(assistantMsg);
                     saveStateToLocalStorage();
 
-                    if (fileToDisplay && VISION_SUPPORT_CACHE[CURRENT_MODEL.id] !== true) {
-                        VISION_SUPPORT_CACHE[CURRENT_MODEL.id] = true;
+                    const visionCacheKey = `${CURRENT_MODEL.provider || 'groq'}:${CURRENT_MODEL.id}`;
+                    if (fileToDisplay && VISION_SUPPORT_CACHE[visionCacheKey] !== true) {
+                        VISION_SUPPORT_CACHE[visionCacheKey] = true;
                         CURRENT_MODEL.multimodal = true;
                         populateModelSelector();
                         document.querySelectorAll('.model-button').forEach(btn => btn.style.pointerEvents = 'auto');
@@ -2642,14 +3027,15 @@
                         }
                         saveStateToLocalStorage();
                     } else if (error.code === 'VISION_UNSUPPORTED') {
-                        VISION_SUPPORT_CACHE[error.modelId] = false;
+                        const errProvider = CURRENT_MODEL.provider || 'groq';
+                        VISION_SUPPORT_CACHE[`${errProvider}:${error.modelId}`] = false;
                         if (CURRENT_MODEL.id === error.modelId) {
                             CURRENT_MODEL.multimodal = false;
                             fileUploadButton.style.display = 'none';
                         }
                         populateModelSelector();
                         document.querySelectorAll('.model-button').forEach(btn => btn.style.pointerEvents = 'auto');
-                        aiContentContainer.innerHTML = `<span style="color:var(--danger-color); font-weight:600;">${CURRENT_MODEL.name} doesn't actually support images — Groq rejected it. Its upload button is now hidden; pick a different model for images.</span>`;
+                        aiContentContainer.innerHTML = `<span style="color:var(--danger-color); font-weight:600;">${CURRENT_MODEL.name} doesn't actually support images — the provider rejected it. Its upload button is now hidden; pick a different model for images.</span>`;
                     } else {
                         aiContentContainer.innerHTML = `<span style="color:var(--primary-color); font-weight:bold;">Error: ${error.message}</span>`;
                     }
@@ -2678,6 +3064,42 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             initLatexPicker();
+
+            const startModelSearch = document.getElementById('start-model-search');
+            const dropdownModelSearch = document.getElementById('dropdown-model-search');
+            const handleModelSearchInput = (e) => {
+                MODEL_SEARCH_QUERY = e.target.value;
+                if (startModelSearch && e.target !== startModelSearch) startModelSearch.value = MODEL_SEARCH_QUERY;
+                if (dropdownModelSearch && e.target !== dropdownModelSearch) dropdownModelSearch.value = MODEL_SEARCH_QUERY;
+                populateModelSelector(MODEL_SEARCH_QUERY);
+                document.querySelectorAll('.model-button').forEach(btn => btn.style.pointerEvents = 'auto');
+            };
+            if (startModelSearch) startModelSearch.addEventListener('input', handleModelSearchInput);
+            if (dropdownModelSearch) dropdownModelSearch.addEventListener('input', handleModelSearchInput);
+
+            if (customModelTrigger && customModelMenu) {
+                customModelTrigger.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (customModelTrigger.disabled) return;
+                    const willOpen = !customModelMenu.classList.contains('open');
+                    customModelMenu.classList.toggle('open', willOpen);
+                    if (willOpen && dropdownModelSearch) dropdownModelSearch.focus();
+                });
+                customModelMenu.addEventListener('click', (e) => e.stopPropagation());
+                document.addEventListener('click', () => customModelMenu.classList.remove('open'));
+            }
+
+            const dropdownFilterPills = document.getElementById('dropdown-filter-pills');
+            if (dropdownFilterPills) {
+                dropdownFilterPills.addEventListener('click', (e) => {
+                    const pill = e.target.closest('.model-filter-pill');
+                    if (!pill) return;
+                    MODEL_FILTER_TAG = pill.dataset.filter || 'all';
+                    dropdownFilterPills.querySelectorAll('.model-filter-pill').forEach(p => p.classList.toggle('active', p === pill));
+                    populateModelSelector(MODEL_SEARCH_QUERY);
+                    document.querySelectorAll('.model-button').forEach(btn => btn.style.pointerEvents = 'auto');
+                });
+            }
 
             if (newChatButton) newChatButton.addEventListener('click', startNewChat);
             if (mobileSidebarToggle) mobileSidebarToggle.addEventListener('click', toggleMobileSidebar);
