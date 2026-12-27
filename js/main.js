@@ -330,7 +330,7 @@ const App = () => {
         let quoteInterval;
         fetch('txt/quotes.txt').then(r => r.text()).then(t => {
             const allQuotes = t.split('\n').filter(l => l.trim());
-            if (allQuotes.length === 0) return setQuote('Welcome to NovaGG');
+            if (allQuotes.length === 0) return setQuote('Welcome to NovaGGX');
             let currentPool = [...allQuotes];
             const rotate = () => {
                 setIsQuoteFading(true);
@@ -344,7 +344,7 @@ const App = () => {
             };
             rotate();
             quoteInterval = setInterval(rotate, 5000);
-        }).catch(() => setQuote('Welcome to NovaGG'));
+        }).catch(() => setQuote('Welcome to NovaGGX'));
         return () => {
             clearInterval(timer);
             if (quoteInterval) clearInterval(quoteInterval);
@@ -471,9 +471,9 @@ const App = () => {
 
     useEffect(() => { let interval; if (autoSaveEnabled) { interval = setInterval(() => { handleExportData(true); }, 25000); } return () => clearInterval(interval); }, [autoSaveEnabled]);
 
-    const handleExportData = async (arg = false) => { const isAuto = typeof arg === 'boolean' ? arg : (arg.isAuto || false); const forceLink = typeof arg === 'object' && arg.forceLink; if (isAuto && showSaveIndicator) { setIsSaving(true); setTimeout(() => setIsSaving(false), 2000); } const data = { timestamp: new Date().toISOString(), type: 'full-backup', localStorage: { ...localStorage }, cookies: document.cookie }; const rawJson = JSON.stringify(data); const encodedData = btoa(unescape(encodeURIComponent(rawJson))); const finalFileContent = JSON.stringify({ version: 2, protected: true, payload: encodedData }, null, 2); if ('showSaveFilePicker' in window) { try { if ((isAuto || forceLink) && fileHandleRef.current) { const writable = await fileHandleRef.current.createWritable(); await writable.write(finalFileContent); await writable.close(); if (forceLink) { showModal(`Saved to <b>${saveFileName}</b> successfully!`); } return; } else if (!isAuto) { const options = { suggestedName: 'nova_save.json', types: [{ description: 'NovaGG Save File', accept: { 'application/json': ['.json'] } }] }; const handle = await window.showSaveFilePicker(options); fileHandleRef.current = handle; setSaveFileName(handle.name); const writable = await handle.createWritable(); await writable.write(finalFileContent); await writable.close(); showModal(`Linked to: <b>${handle.name}</b><br><br>Future auto-saves will overwrite this file automatically every 25 seconds.`); return; } } catch (err) { if (err.name === 'AbortError') return; console.error("FS API Error:", err); if (isAuto && fileHandleRef.current) return; } } const blob = new Blob([finalFileContent], { type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'nova_save.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url); if (!isAuto) showModal("Exported as download!<br><br>Browser may create duplicates like 'nova_save (1).json' unless you use a browser that supports File System Access (Chrome/Edge on PC)."); };
+    const handleExportData = async (arg = false) => { const isAuto = typeof arg === 'boolean' ? arg : (arg.isAuto || false); const forceLink = typeof arg === 'object' && arg.forceLink; if (isAuto && showSaveIndicator) { setIsSaving(true); setTimeout(() => setIsSaving(false), 2000); } const data = { timestamp: new Date().toISOString(), type: 'full-backup', localStorage: { ...localStorage }, cookies: document.cookie }; const rawJson = JSON.stringify(data); const encodedData = btoa(unescape(encodeURIComponent(rawJson))); const finalFileContent = JSON.stringify({ version: 2, protected: true, payload: encodedData }, null, 2); if ('showSaveFilePicker' in window) { try { if ((isAuto || forceLink) && fileHandleRef.current) { const writable = await fileHandleRef.current.createWritable(); await writable.write(finalFileContent); await writable.close(); if (forceLink) { showModal(`Saved to <b>${saveFileName}</b> successfully!`); } return; } else if (!isAuto) { const options = { suggestedName: 'nova_save.json', types: [{ description: 'NovaGGX Save File', accept: { 'application/json': ['.json'] } }] }; const handle = await window.showSaveFilePicker(options); fileHandleRef.current = handle; setSaveFileName(handle.name); const writable = await handle.createWritable(); await writable.write(finalFileContent); await writable.close(); showModal(`Linked to: <b>${handle.name}</b><br><br>Future auto-saves will overwrite this file automatically every 25 seconds.`); return; } } catch (err) { if (err.name === 'AbortError') return; console.error("FS API Error:", err); if (isAuto && fileHandleRef.current) return; } } const blob = new Blob([finalFileContent], { type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'nova_save.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url); if (!isAuto) showModal("Exported as download!<br><br>Browser may create duplicates like 'nova_save (1).json' unless you use a browser that supports File System Access (Chrome/Edge on PC)."); };
 
-    const handleSelectAutoSaveFile = async () => { if ('showOpenFilePicker' in window) { try { const [handle] = await window.showOpenFilePicker({ types: [{ description: 'NovaGG Save File', accept: { 'application/json': ['.json'] } }], multiple: false }); fileHandleRef.current = handle; setSaveFileName(handle.name); await handleExportData(true); showModal(`Linked to: <b>${handle.name}</b><br><br>Future auto-saves will overwrite this file.<br><br><span style="color:var(--text-bad);font-size:0.9em;">Warning: This overwrites the selected file with your current data immediately.</span>`); } catch (err) { if (err.name !== 'AbortError') { console.error("File selection failed:", err); showModal("Error selecting file. Your browser might not support this feature."); } } } else { showModal("Your browser does not support the File System Access API (needed to link files).<br>Please use Chrome or Edge on Desktop."); } };
+    const handleSelectAutoSaveFile = async () => { if ('showOpenFilePicker' in window) { try { const [handle] = await window.showOpenFilePicker({ types: [{ description: 'NovaGGX Save File', accept: { 'application/json': ['.json'] } }], multiple: false }); fileHandleRef.current = handle; setSaveFileName(handle.name); await handleExportData(true); showModal(`Linked to: <b>${handle.name}</b><br><br>Future auto-saves will overwrite this file.<br><br><span style="color:var(--text-bad);font-size:0.9em;">Warning: This overwrites the selected file with your current data immediately.</span>`); } catch (err) { if (err.name !== 'AbortError') { console.error("File selection failed:", err); showModal("Error selecting file. Your browser might not support this feature."); } } } else { showModal("Your browser does not support the File System Access API (needed to link files).<br>Please use Chrome or Edge on Desktop."); } };
 
     const handleImportData = (event) => { const file = event.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = (e) => { try { let parsed = JSON.parse(e.target.result); if (parsed.protected && parsed.payload) { const decodedJson = decodeURIComponent(escape(atob(parsed.payload))); parsed = JSON.parse(decodedJson); } let store = {}; let cookies = ""; if (parsed.type === 'full-backup' || parsed.localStorage) { store = parsed.localStorage || {}; cookies = parsed.cookies || ""; } else { store = parsed; } Object.keys(store).forEach(key => { localStorage.setItem(key, store[key]); }); if (cookies) { cookies.split(';').forEach(c => { document.cookie = c.trim() + "; path=/; max-age=31536000"; }); } showModal("Save loaded successfully! <br>Reloading page to apply changes..."); if (typeof window.manualExitIntent !== 'undefined') { window.manualExitIntent = true; } else { window.manualExitIntent = true; } setTimeout(() => window.location.replace(""), 1500); } catch (err) { showModal("Error importing file. The save file might be corrupted or modified."); console.error(err); } }; reader.readAsText(file); };
 
@@ -594,7 +594,7 @@ const App = () => {
                         'You must ', e('strong', null, 'Export Full Backup'), ' once to grant permission.', e('br'), e('br'),
                         'If you are on a ', e('strong', null, 'Chromebook'), ', it is recommended to drag \'n drop the file into ', e('strong', null, 'My Drive'), '.', e('br'), e('br'),
                         e('i', { className: 'fas fa-exclamation-triangle', style: { color: 'var(--text-bad)' } }),
-                        ' Works for ', e('span', { style: { color: 'var(--primary-color)', fontWeight: 'bold' } }, 'NovaGG Official'), ' games only.'
+                        ' Works for ', e('span', { style: { color: 'var(--primary-color)', fontWeight: 'bold' } }, 'NovaGGX Official'), ' games only.'
                     )
                 ),
                 saveFileName && e('div', { style: { width: '100%', textAlign: 'center', fontSize: '0.9em', color: 'var(--primary-color)', fontWeight: 'bold', padding: '5px', background: 'rgba(139,92,246,0.1)', borderRadius: '8px', border: '1px solid var(--primary-color)' } }, e('i', { className: 'fas fa-link', style: { marginRight: '8px' } }), `Linked: ${saveFileName}`),
@@ -612,7 +612,7 @@ const App = () => {
     const HomeContent = e('div', { id: 'home-content', className: `menu-tab-content ${activeTab === 'home' ? 'active' : ''}` },
         e('div', { className: 'dashboard-container' },
             e('div', { className: 'hero-section' },
-                e('h2', null, 'Welcome to NovaGG'),
+                e('h2', null, 'Welcome to NovaGGX'),
                 e('div', { id: 'quote-display', className: isQuoteFading ? 'fade-out' : '' }, `"${quote}"`),
                 e(OnlineCounter)
             ),
@@ -707,7 +707,7 @@ const App = () => {
     return e(React.Fragment, null,
         e('div', { id: 'loading-screen', className: isLoading ? '' : 'fade-out' },
             e('div', { className: 'loader-circle' }),
-            e('div', { className: 'loading-text pulse' }, 'Launching NovaGG...')
+            e('div', { className: 'loading-text pulse' }, 'Launching NovaGGX...')
         ),
         e('canvas', { id: 'bg-canvas', ref: canvasRef }),
         e('div', { id: 'main-menu', 'data-pattern': pattern, style: { display: iframeState.active ? 'none' : 'flex' } },
