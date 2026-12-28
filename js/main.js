@@ -220,7 +220,15 @@ const OnlineCounter = () => {
         };
     }, []);
 
-    return e('div', { ref: boxRef, style: { display: 'flex', justifyContent: 'center', marginTop: '12px' } });
+    const counterCss = `
+        [data-ltf-online], [data-ltf-online] * { font-family: inherit !important; }
+        [data-ltf-online] > div { background: var(--card-glass) !important; color: var(--text-color) !important; border: 1px solid var(--primary-color) !important; border-radius: 999px !important; backdrop-filter: blur(10px); box-shadow: 0 4px 15px rgba(0,0,0,0.2) !important; }
+    `;
+
+    return e(React.Fragment, null,
+        e('style', null, counterCss),
+        e('div', { ref: boxRef, style: { display: 'flex', justifyContent: 'center', marginTop: '12px' } })
+    );
 };
 
 const readList = (key) => {
@@ -588,7 +596,7 @@ const App = () => {
         } else { setCloakMode(''); const preset = PRESETS.find(p => p.name === val); if (preset) { const { title, favicon, link } = preset; document.title = title; updateFavicon(favicon); localStorage.setItem('customPageTitle', title); localStorage.setItem('customFaviconURL', favicon); localStorage.setItem('LINKTAB_KEY', link); } }
     };
 
-    const openNewWindow = () => { }
+    const openNewWindow = () => { if (!iframeState.active || !iframeState.src) return showModal("No game loaded!"); const win = window.open('about:blank', '_blank'); if (!win) return showModal("Popups are blocked! Please allow popups for this site."); const title = document.title; const favicon = localStorage.getItem('customFaviconURL') || document.querySelector("link[rel*='icon']")?.href; win.document.write(`<html><script src="global.js"><\/script><head><title>${title}</title>${favicon ? `<link rel="icon" href="${favicon}">` : ''}<style>body{margin:0;overflow:hidden;background:#0a0b1a;}iframe{width:100vw;height:100vh;border:none;}</style></head><body><iframe src="${iframeState.src}" sandbox='allow-scripts allow-top-navigation allow-forms allow-same-origin allow-pointer-lock allow-modals allow-orientation-lock allow-presentation'></iframe></body></html>`); win.document.close(); };
     useEffect(() => { let interval; if (autoSaveEnabled) { interval = setInterval(() => { handleExportData(true); }, 25000); } return () => clearInterval(interval); }, [autoSaveEnabled]);
 
     const handleExportData = async (arg = false) => { const isAuto = typeof arg === 'boolean' ? arg : (arg.isAuto || false); const forceLink = typeof arg === 'object' && arg.forceLink; if (isAuto && showSaveIndicator) { setIsSaving(true); setTimeout(() => setIsSaving(false), 2000); } const data = { timestamp: new Date().toISOString(), type: 'full-backup', localStorage: { ...localStorage }, cookies: document.cookie }; const rawJson = JSON.stringify(data); const encodedData = btoa(unescape(encodeURIComponent(rawJson))); const finalFileContent = JSON.stringify({ version: 2, protected: true, payload: encodedData }, null, 2); if ('showSaveFilePicker' in window) { try { if ((isAuto || forceLink) && fileHandleRef.current) { const writable = await fileHandleRef.current.createWritable(); await writable.write(finalFileContent); await writable.close(); if (forceLink) { showModal(`Saved to <b>${saveFileName}</b> successfully!`); } return; } else if (!isAuto) { const options = { suggestedName: 'nova_save.json', types: [{ description: 'NovaGGX Save File', accept: { 'application/json': ['.json'] } }] }; const handle = await window.showSaveFilePicker(options); fileHandleRef.current = handle; setSaveFileName(handle.name); const writable = await handle.createWritable(); await writable.write(finalFileContent); await writable.close(); showModal(`Linked to: <b>${handle.name}</b><br><br>Future auto-saves will overwrite this file automatically every 25 seconds.`); return; } } catch (err) { if (err.name === 'AbortError') return; console.error("FS API Error:", err); if (isAuto && fileHandleRef.current) return; } } const blob = new Blob([finalFileContent], { type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'nova_save.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url); if (!isAuto) showModal("Exported as download!<br><br>Browser may create duplicates like 'nova_save (1).json' unless you use a browser that supports File System Access (Chrome/Edge on PC)."); };
