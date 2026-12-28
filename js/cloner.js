@@ -1,4 +1,3 @@
-
 // ==========================================
 // 1. TIP ADVISORY
 // ==========================================
@@ -22,46 +21,49 @@ function ensureCloakExists() {
         if (!cloakElement) {
             console.log("Cloak element missing, recreating...");
 
-            // --- Theme Logic ---
-            const theme = localStorage.getItem('theme') || 'light';
+            // --- Theme Logic (colors copied from the site stylesheet) ---
+            const theme = localStorage.getItem('theme') || 'dark';
             const isDark = theme === 'dark';
 
-            // Define colors based on theme to match index.html variables
-            const bgColor = isDark ? '#1e2023' : '#e0e5ec';
-            const textColor = isDark ? '#6a7eff' : '#4c68ff'; // Primary Color
-            const spinnerTrack = isDark ? 'rgba(106, 126, 255, 0.2)' : '#7c90ff'; // Muted Primary
-            const spinnerTop = isDark ? '#6a7eff' : '#4c68ff'; // Primary
+            const bgColor = isDark ? '#0a0b1a' : '#e8ecf1';
+            const primary = isDark ? '#7c5ce7' : '#5b6ef5';
+            const primaryLight = isDark ? '#a78bfa' : '#8b9cf7';
 
             cloakElement = document.createElement('div');
             cloakElement.id = 'CloakingAlert';
 
-            // Apply original CSS styles dynamically using theme colors
             cloakElement.style.cssText = `
                 position: fixed; top: 0; left: 0; width: 100%; height: 100%;
                 background: ${bgColor}; z-index: 20000;
                 display: flex; flex-direction: column; justify-content: center; align-items: center;
-                color: ${textColor}; font-size: 1.2em; font-weight: bold;
+                color: ${primary}; font-size: 1.2em; font-weight: bold;
                 font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+                animation: cloakFadeIn 0.5s ease-out;
             `;
 
             // Recreate Inner HTML (Loader + Text)
             cloakElement.innerHTML = `
-                <div class="loader-circle" style="
-                    width: 50px; height: 50px; 
-                    border: 5px solid ${spinnerTrack}; 
-                    border-top-color: ${spinnerTop}; 
-                    border-radius: 50%; 
+                <div class="cloak-loader" style="
+                    width: 50px; height: 50px;
+                    box-sizing: border-box;
+                    border: 5px solid ${primaryLight};
+                    border-top-color: ${primary};
+                    border-radius: 50%;
                     margin-bottom: 20px;
-                    animation: spin 1s linear infinite;
+                    animation: cloakSpin 1s linear infinite, cloakPulse 2s ease-in-out infinite;
                 "></div>
                 <div>Cloaking Window...</div>
             `;
 
-            // Inject Keyframes for the spinner animation if needed
+            // Inject Keyframes
             if (!document.getElementById('dynamic-spin-style')) {
                 const styleSheet = document.createElement("style");
                 styleSheet.id = 'dynamic-spin-style';
-                styleSheet.innerText = "@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }";
+                styleSheet.textContent = `
+                    @keyframes cloakSpin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+                    @keyframes cloakPulse { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
+                    @keyframes cloakFadeIn { 0% { opacity: 0; transform: scale(0.96); } 100% { opacity: 1; transform: scale(1); } }
+                `;
                 document.head.appendChild(styleSheet);
             }
 
@@ -172,11 +174,11 @@ function executeCloningLogic() {
                 cloakElement.style.display = 'flex';
 
                 const textDiv = cloakElement.querySelector('div:last-child');
-                const loaderdiv = cloakElement.querySelector('div:first-child') || cloakElement.querySelector('.loader-circle');
+                const loaderdiv = cloakElement.querySelector('.cloak-loader');
 
                 if (textDiv) {
                     textDiv.innerText = "Popups Blocked! Please Enable Popups in Order to Cloak Window. \n(Click to dismiss/retry)";
-                    textDiv.style.color = "#ff4444"; // Red color for error
+                    textDiv.style.color = "#e74c3c"; // Red color for error
                     textDiv.style.textAlign = "center";
                 }
 
