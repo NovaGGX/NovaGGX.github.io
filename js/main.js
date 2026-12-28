@@ -223,6 +223,96 @@ const OnlineCounter = () => {
     return e('div', { ref: boxRef, style: { display: 'flex', justifyContent: 'center', marginTop: '12px' } });
 };
 
+const readList = (key) => {
+    try {
+        const list = JSON.parse(localStorage.getItem(key));
+        return Array.isArray(list) ? list : [];
+    } catch {
+        return [];
+    }
+};
+
+const GamesList = React.memo(({ onPlay }) => {
+    const [games, setGames] = useState([]);
+    const [status, setStatus] = useState('Loading games...');
+    const [search, setSearch] = useState('');
+    const [sort, setSort] = useState('az');
+    const [favorites, setFavorites] = useState(() => readList('favoriteGames'));
+    const [recent, setRecent] = useState(() => readList('recentGames'));
+
+    useEffect(() => {
+        fetch('json/games.json')
+            .then(r => {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.json();
+            })
+            .then(data => {
+                const list = Array.isArray(data) ? data : (data.games || []);
+                setGames(list.filter(g => g && g.name && g.url));
+                setStatus('');
+            })
+            .catch(err => {
+                console.error(err);
+                setStatus('Could not load json/games.json');
+            });
+    }, []);
+
+    const play = (game) => {
+        const next = [game.url, ...recent.filter(u => u !== game.url)].slice(0, 50);
+        setRecent(next);
+        localStorage.setItem('recentGames', JSON.stringify(next));
+        const jsonUrl = new URL('json/games.json', window.location.href);
+        onPlay(new URL(game.url, jsonUrl).href);
+    };
+
+    const toggleFavorite = (url) => {
+        const next = favorites.includes(url) ? favorites.filter(u => u !== url) : [...favorites, url];
+        setFavorites(next);
+        localStorage.setItem('favoriteGames', JSON.stringify(next));
+    };
+
+    const shown = React.useMemo(() => {
+        const query = search.trim().toLowerCase();
+        let list = games.filter(g => g.name.toLowerCase().includes(query));
+        if (sort === 'favorites') list = list.filter(g => favorites.includes(g.url));
+        if (sort === 'recent') {
+            list = list.filter(g => recent.includes(g.url));
+            return list.sort((a, b) => recent.indexOf(a.url) - recent.indexOf(b.url));
+        }
+        list.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+        if (sort === 'za') list.reverse();
+        return list;
+    }, [games, search, sort, favorites, recent]);
+
+    const fieldStyle = { padding: '12px 16px', borderRadius: '12px', border: '1px solid var(--card-border)', background: 'var(--secondary-bg)', color: 'var(--text-color)', fontSize: '1rem' };
+    const emptyText = sort === 'favorites' ? 'No favorites found' : sort === 'recent' ? 'No recently played games found' : 'No games found';
+
+    return e('div', { style: { width: '90%', maxWidth: '800px', margin: '20px auto 100px', alignSelf: 'center' } },
+        e('div', { style: { display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '15px' } },
+            e('input', { type: 'text', placeholder: 'Search games...', value: search, onChange: (ev) => setSearch(ev.target.value), style: { ...fieldStyle, flex: '1 1 220px', minWidth: 0 } }),
+            e('select', { value: sort, onChange: (ev) => setSort(ev.target.value), style: { ...fieldStyle, cursor: 'pointer' } },
+                e('option', { value: 'az' }, 'A-Z'),
+                e('option', { value: 'za' }, 'Z-A'),
+                e('option', { value: 'recent' }, 'Recently Played'),
+                e('option', { value: 'favorites' }, 'Favorited')
+            )
+        ),
+        status || shown.length === 0
+            ? e('div', { style: { textAlign: 'center', opacity: 0.7, padding: '20px' } }, status || emptyText)
+            : e('div', { style: { display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '10px', width: '100%' } },
+                shown.map((game, i) => {
+                    const isFav = favorites.includes(game.url);
+                    return e('div', { key: game.url + i, className: 'menu-buttons', style: { display: 'flex', flexDirection: 'row', flexWrap: 'nowrap', gap: '6px', width: '260px', maxWidth: '100%', margin: 0, padding: 0 } },
+                        e('button', { onClick: () => play(game), style: { flex: '1 1 auto', width: 'auto', minWidth: 0, margin: 0, justifyContent: 'center', textAlign: 'center' } }, game.name),
+                        e('button', { onClick: () => toggleFavorite(game.url), title: isFav ? 'Unfavorite' : 'Favorite', style: { flex: '0 0 48px', width: '48px', minWidth: 0, margin: 0, padding: 0, justifyContent: 'center' } },
+                            e('i', { className: isFav ? 'fas fa-star' : 'far fa-star', style: { margin: 0, color: isFav ? '#facc15' : 'var(--text-color)' } })
+                        )
+                    );
+                })
+            )
+    );
+}, () => true);
+
 const App = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [cardsAnimated, setCardsAnimated] = useState(false);
@@ -477,7 +567,7 @@ const App = () => {
 
     const handleImportData = (event) => { const file = event.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = (e) => { try { let parsed = JSON.parse(e.target.result); if (parsed.protected && parsed.payload) { const decodedJson = decodeURIComponent(escape(atob(parsed.payload))); parsed = JSON.parse(decodedJson); } let store = {}; let cookies = ""; if (parsed.type === 'full-backup' || parsed.localStorage) { store = parsed.localStorage || {}; cookies = parsed.cookies || ""; } else { store = parsed; } Object.keys(store).forEach(key => { localStorage.setItem(key, store[key]); }); if (cookies) { cookies.split(';').forEach(c => { document.cookie = c.trim() + "; path=/; max-age=31536000"; }); } showModal("Save loaded successfully! <br>Reloading page to apply changes..."); if (typeof window.manualExitIntent !== 'undefined') { window.manualExitIntent = true; } else { window.manualExitIntent = true; } setTimeout(() => window.location.replace(""), 1500); } catch (err) { showModal("Error importing file. The save file might be corrupted or modified."); console.error(err); } }; reader.readAsText(file); };
 
-    const reloadGame = () => { if (iframeState.src) { setGameLoading(true); const url = iframeState.src.split('?')[0]; const newSrc = `${url}?t=${Date.now()}`; setIframeState({ ...iframeState, src: newSrc }); } };
+    const reloadGame = () => { if (iframeState.src) { setGameLoading(true); const url = new URL(iframeState.src, window.location.href); url.searchParams.set('t', Date.now()); const newSrc = url.href; setIframeState({ ...iframeState, src: newSrc }); } };
 
     const renderSwitch = (id, isOn, onClick, onIcon, offIcon) =>
         e('div', { id: id, className: `switch-container ${isOn ? 'switch-on' : ''}`, onClick: onClick },
@@ -628,17 +718,7 @@ const App = () => {
 
     const EmbedContent = e('div', { id: 'embed-content', className: `menu-tab-content ${activeTab === 'embed' ? 'active' : ''}` },
         e(PageHeader, { title: 'Games Hub', onBack: () => setActiveTab('home') }),
-        e('div', { className: 'settings-group-title', style: { width: '90%', maxWidth: '800px', marginTop: '20px' } }, 'Nova Official'),
-        e('div', { className: 'menu-buttons', style: { marginTop: '10px' } },
-            e('button', { onClick: () => openGame('pages/twilight'), style: { backgroundColor: 'var(--primary-color)', color: 'white' } }, e('i', { className: 'fas fa-gamepad', style: { color: 'white' } }), 'Twilight Games'),
-            e('button', { onClick: () => openGame('pages/gamesearch') }, e('i', { className: 'fas fa-gamepad' }), 'Nova Hub')
-        ),
-        e('div', { className: 'settings-group-title', style: { width: '90%', maxWidth: '800px', marginTop: '40px' } }, 'Third Party Pages'),
-        e('div', { className: 'menu-buttons', style: { marginTop: '10px' } },
-            e('button', { onClick: () => openGame('https://amhooman.github.io/website/games/index.html') }, e('i', { className: 'fas fa-bolt' }), 'SlashFlash'),
-            e('button', { onClick: () => openGame('https://unblockedgames1024.gitlab.io/') }, e('i', { className: 'fas fa-unlock' }), 'Unblocked 66'),
-            e('button', { onClick: () => openGame('https://unicycle-hero.gitlab.io/category/new.html') }, e('i', { className: 'fab fa-gitlab' }), 'Gitlab Hub')
-        )
+        e(GamesList, { onPlay: openGame })
     );
 
     const LinksContent = e('div', { id: 'links-content', className: `menu-tab-content ${activeTab === 'links' ? 'active' : ''}` },
