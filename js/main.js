@@ -713,8 +713,6 @@ const App = () => {
                         'Auto-saves occur every ', e('strong', null, '25 seconds'), '.', e('br'),
                         'You must ', e('strong', null, 'Export Full Backup'), ' once to grant permission.', e('br'), e('br'),
                         'If you are on a ', e('strong', null, 'Chromebook'), ', it is recommended to drag \'n drop the file into ', e('strong', null, 'My Drive'), '.', e('br'), e('br'),
-                        e('i', { className: 'fas fa-exclamation-triangle', style: { color: 'var(--text-bad)' } }),
-                        ' Works for ', e('span', { style: { color: 'var(--primary-color)', fontWeight: 'bold' } }, 'NovaGGX Official'), ' games only.'
                     )
                 ),
                 saveFileName && e('div', { style: { width: '100%', textAlign: 'center', fontSize: '0.9em', color: 'var(--primary-color)', fontWeight: 'bold', padding: '5px', background: 'rgba(139,92,246,0.1)', borderRadius: '8px', border: '1px solid var(--primary-color)' } }, e('i', { className: 'fas fa-link', style: { marginRight: '8px' } }), `Linked: ${saveFileName}`),
