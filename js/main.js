@@ -306,9 +306,10 @@ const GamesList = React.memo(({ onPlay }) => {
         .gh-card { border-radius: 16px; padding: 2px; background: linear-gradient(135deg, rgba(167,139,250,0.6), rgba(34,211,238,0.25), rgba(244,114,182,0.6)); transition: transform 0.2s, box-shadow 0.2s; }
         .gh-card:hover { transform: translateY(-4px); box-shadow: 0 10px 24px rgba(139,92,246,0.45); }
         .gh-play, .gh-fav { border: none; margin: 0; cursor: pointer; background: var(--secondary-bg); color: var(--text-color); font-size: 0.95rem; transition: background 0.2s, color 0.2s; }
-        .gh-play { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px 0 0 14px; font-weight: 600; text-align: left; }
-        .gh-play i { flex: 0 0 32px; height: 32px; display: flex; align-items: center; justify-content: center; margin: 0; border-radius: 50%; font-size: 0.75rem; color: white; background: linear-gradient(135deg, #8b5cf6, #06b6d4); }
-        .gh-play:hover { background: var(--primary-color); color: white; }
+        .gh-play { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px 0 0 14px; font-family: var(--font-stack); font-weight: 600; text-align: left; }
+        .gh-play i { flex: 0 0 36px; height: 36px; display: flex; align-items: center; justify-content: center; margin: 0; border-radius: 12px; font-size: 0.8rem; color: var(--primary-color); background: rgba(124, 92, 231, 0.14); border: 1px solid var(--line-color); transition: transform 0.3s ease, background 0.3s; }
+        .gh-play:hover { color: var(--primary-color); box-shadow: var(--shadow-inset-light); }
+        .gh-play:hover i { transform: scale(1.1) rotate(-5deg); background: rgba(124, 92, 231, 0.28); }
         .gh-fav { flex: 0 0 50px; border-radius: 0 14px 14px 0; font-size: 1.1rem; }
         .gh-fav i { margin: 0; }
         .gh-fav:hover, .gh-fav.on { color: #facc15; }
@@ -317,7 +318,7 @@ const GamesList = React.memo(({ onPlay }) => {
     `;
     const emptyText = sort === 'favorites' ? 'No favorites found' : sort === 'recent' ? 'No recently played games found' : 'No games found';
 
-    return e('div', { style: { width: '90%', maxWidth: '800px', margin: '20px auto 100px', alignSelf: 'center' } },
+    return e('div', { style: { width: '92%', margin: '20px auto 100px', alignSelf: 'center' } },
         e('style', null, css),
         e('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px', width: '100%', marginBottom: '15px' } },
             e('input', { type: 'text', className: 'gh-field', placeholder: 'Search games...', value: search, onChange: (ev) => setSearch(ev.target.value), style: { ...fieldStyle, display: 'block', width: '100%', maxWidth: '500px', margin: '0 auto', boxSizing: 'border-box', textAlign: 'center' } }),
@@ -338,10 +339,10 @@ const GamesList = React.memo(({ onPlay }) => {
 
         status || shown.length === 0
             ? e('div', { style: { textAlign: 'center', opacity: 0.7, padding: '20px' } }, status || emptyText)
-            : e('div', { style: { display: 'flex', flexDirection: view === 'list' ? 'column' : 'row', flexWrap: view === 'list' ? 'nowrap' : 'wrap', alignItems: view === 'list' ? 'center' : 'stretch', justifyContent: 'center', gap: '10px', width: '100%' } },
+            : e('div', { style: { display: 'grid', gridTemplateColumns: view === 'list' ? '1fr' : 'repeat(auto-fill, minmax(min(260px, 100%), 1fr))', gap: '10px', width: '100%' } },
                 shown.map((game, i) => {
                     const isFav = favorites.includes(game.url);
-                    return e('div', { key: game.url + i, className: 'gh-card', style: { display: 'flex', flexDirection: 'row', flexWrap: 'nowrap', gap: '6px', width: view === 'list' ? '500px' : '260px', maxWidth: '100%', margin: 0, padding: 0 } },
+                    return e('div', { key: game.url + i, className: 'gh-card', style: { display: 'flex', flexDirection: 'row', flexWrap: 'nowrap', gap: '6px', width: '100%', minWidth: 0, margin: 0, padding: 0 } },
                         e('button', { onClick: () => play(game), className: 'gh-play' }, e('i', { className: 'fas fa-play' }), e('span', null, game.name)),
                         e('button', { onClick: () => toggleFavorite(game.url), title: isFav ? 'Unfavorite' : 'Favorite', className: `gh-fav ${isFav ? 'on' : ''}` },
                             e('i', { className: isFav ? 'fas fa-star' : 'far fa-star' })
