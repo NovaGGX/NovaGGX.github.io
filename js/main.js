@@ -315,12 +315,13 @@ const GamesList = React.memo(({ onPlay }) => {
         .gh-fav:hover, .gh-fav.on { color: #facc15; }
         .gh-fav.on i { filter: drop-shadow(0 0 6px #facc15); }
         @keyframes ghShine { to { background-position: 300% 0; } }
+        .gh-sticky { position: sticky; top: 0; z-index: 50; box-sizing: border-box; padding: 10px; border-radius: 24px; background: var(--card-glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
     `;
     const emptyText = sort === 'favorites' ? 'No favorites found' : sort === 'recent' ? 'No recently played games found' : 'No games found';
 
     return e('div', { style: { width: '92%', margin: '20px auto 100px', alignSelf: 'center' } },
         e('style', null, css),
-        e('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px', width: '100%', marginBottom: '15px' } },
+        e('div', { className: 'gh-sticky', style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px', width: '100%', marginBottom: '15px' } },
             e('input', { type: 'text', className: 'gh-field', placeholder: 'Search games...', value: search, onChange: (ev) => setSearch(ev.target.value), style: { ...fieldStyle, display: 'block', width: '100%', maxWidth: '500px', margin: '0 auto', boxSizing: 'border-box', textAlign: 'center' } }),
             e('div', { style: { display: 'flex', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: '10px', width: '100%' } },
                 e('select', { className: 'gh-field', value: sort, onChange: (ev) => setSort(ev.target.value), style: { ...fieldStyle, width: 'auto', margin: 0, cursor: 'pointer' } },
